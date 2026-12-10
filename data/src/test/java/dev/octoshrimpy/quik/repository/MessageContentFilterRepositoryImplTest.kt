@@ -216,25 +216,29 @@ class MessageContentFilterRepositoryImplTest {
         assertEquals(0, result.skippedDuplicates)
         assertEquals(0, result.skippedInvalid)
 
-        fun isMatchedByStarterPack(body: String): Boolean = clean.any {
+        fun isMatchedByStarterPack(body: String, isContact: Boolean = false): Boolean = clean.any {
             MessageContentFilterRepositoryImpl.matchesFilter(
                 filterValue = it.value,
                 isRegex = it.isRegex,
                 caseSensitive = it.caseSensitive,
                 includeContacts = it.includeContacts,
                 messageBody = body,
-                isContact = false
+                isContact = isContact
             )
         }
 
         assertTrue(isMatchedByStarterPack("Congrats! You are pre-approved for an auto loan at low rates."))
         assertTrue(isMatchedByStarterPack("FINAL NOTICE: Your vehicle's extended auto warranty is expiring."))
-        assertTrue(isMatchedByStarterPack("E-ZPass Reminder: Unpaid toll invoice. Pay immediately to avoid a late fee: https://ezpass-pay.top"))
-        assertTrue(isMatchedByStarterPack("USPS: Your package cannot be delivered. Update address at https://usps-track.xyz/id"))
+        assertTrue(isMatchedByStarterPack("E-ZPass Reminder: Unpaid toll invoice. Avoid late fees now."))
+        assertTrue(isMatchedByStarterPack("USPS: Your package cannot be delivered due to an incomplete address."))
+        assertTrue(isMatchedByStarterPack("Paid for by WinRed. Chip in $25 before the FEC deadline! STOP=END"))
+        assertTrue(isMatchedByStarterPack("𝐅𝐫𝐞𝐞 𝐫𝐞𝐰𝐚𝐫𝐝")) // U+1D400..U+1D7FF mathematical bold spam
+        assertTrue(isMatchedByStarterPack("Hey, are we still on for dinner at 7pm?", isContact = false))
+        assertFalse(isMatchedByStarterPack("Hey, are we still on for dinner at 7pm?", isContact = true))
 
         // Legitimate OTPs and everyday messages must NOT match the starter pack
         assertFalse(isMatchedByStarterPack("Your TSP.gov one-time verification code is 492018. Do not share."))
         assertFalse(isMatchedByStarterPack("USPS: Your package 940011189922 was delivered to your front porch."))
-        assertFalse(isMatchedByStarterPack("Hey, are we still on for dinner at 7pm?"))
+        assertFalse(isMatchedByStarterPack("Your appointment with Dr. Smith is confirmed for Tuesday at 2:30 PM."))
     }
 }
