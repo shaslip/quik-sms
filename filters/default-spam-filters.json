@@ -86,12 +86,6 @@
       "includeContacts": false
     },
     {
-      "value": "vote",
-      "caseSensitive": false,
-      "isRegex": false,
-      "includeContacts": false
-    },
-    {
       "value": "(?is)\\b(pre-?approved|qualify|eligible)\\b.{0,45}\\b(auto|car|vehicle)\\s+(loan|financing|refinanc)",
       "caseSensitive": false,
       "isRegex": true,
