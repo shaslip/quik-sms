@@ -119,6 +119,7 @@ class MainActivity : QkThemedActivity(), MainView {
     override val undoArchiveIntent: Subject<Unit> = PublishSubject.create()
     override val snackbarButtonIntent: Subject<Unit> = PublishSubject.create()
     override val snackbarDismissIntent: Subject<Unit> = PublishSubject.create()
+    override val viewBlockedMessagesIntent by lazy { binding.blockedBannerView.clicks() }
 
     private val viewModel by lazy {
         ViewModelProviders.of(this, viewModelFactory)[MainViewModel::class.java]
@@ -197,6 +198,7 @@ class MainActivity : QkThemedActivity(), MainView {
                     ColorStateList.valueOf(theme.theme)
                 binding.drawer.rateIcon.setTint(theme.theme)
                 binding.compose.setBackgroundTint(theme.theme)
+                binding.blockedBannerView.setTextColor(theme.theme)
 
                     // Set the FAB compose icon color
                     binding.compose.setTint(theme.textPrimary)
@@ -267,6 +269,15 @@ class MainActivity : QkThemedActivity(), MainView {
         }
 
         binding.drawer.rateLayout.setVisible(state.showRating)
+
+        binding.blockedBanner.isVisible = state.unreadBlockedCount > 0
+        if (state.unreadBlockedCount > 0) {
+            binding.blockedBannerText.text = resources.getQuantityString(
+                R.plurals.main_blocked_messages_banner,
+                state.unreadBlockedCount,
+                state.unreadBlockedCount
+            )
+        }
 
         binding.compose.setVisible(state.page is Inbox || state.page is Archived)
         conversationsAdapter.emptyView = binding.empty.takeIf {

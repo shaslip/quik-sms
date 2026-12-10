@@ -18,8 +18,10 @@
  */
 package dev.octoshrimpy.quik.repository
 
+import android.net.Uri
 import dev.octoshrimpy.quik.model.MessageContentFilter
 import dev.octoshrimpy.quik.model.MessageContentFilterData
+import dev.octoshrimpy.quik.model.MessageContentFilterImportResult
 import io.realm.RealmResults
 
 interface MessageContentFilterRepository {
@@ -30,8 +32,16 @@ interface MessageContentFilterRepository {
 
     fun getMessageContentFilter(id: Long): MessageContentFilter?
 
+    fun findMatchingFilter(messageBody: String, address: String, contactsRepo: ContactRepository): MessageContentFilter?
+
     fun isBlocked(messageBody: String, address: String, contactsRepo: ContactRepository): Boolean
 
     fun removeFilter(id: Long)
+
+    fun exportFiltersToUri(uri: Uri): Int
+
+    fun importFiltersFromUri(uri: Uri): MessageContentFilterImportResult
+
+    fun importFiltersFromUrl(url: String): MessageContentFilterImportResult
 
 }

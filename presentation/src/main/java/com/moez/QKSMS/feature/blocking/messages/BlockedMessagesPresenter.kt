@@ -25,13 +25,17 @@ import dev.octoshrimpy.quik.blocking.BlockingClient
 import dev.octoshrimpy.quik.common.Navigator
 import dev.octoshrimpy.quik.common.base.QkPresenter
 import dev.octoshrimpy.quik.interactor.DeleteConversations
+import dev.octoshrimpy.quik.interactor.MarkRead
 import dev.octoshrimpy.quik.repository.ConversationRepository
+import io.reactivex.android.schedulers.AndroidSchedulers
+import io.reactivex.schedulers.Schedulers
 import javax.inject.Inject
 
 class BlockedMessagesPresenter @Inject constructor(
-    conversationRepo: ConversationRepository,
+    private val conversationRepo: ConversationRepository,
     private val blockingClient: BlockingClient,
     private val deleteConversations: DeleteConversations,
+    private val markRead: MarkRead,
     private val navigator: Navigator
 ) : QkPresenter<BlockedMessagesView, BlockedMessagesState>(BlockedMessagesState(
         data = conversationRepo.getBlockedConversationsAsync()
@@ -39,6 +43,20 @@ class BlockedMessagesPresenter @Inject constructor(
 
     override fun bindIntents(view: BlockedMessagesView) {
         super.bindIntents(view)
+
+        // Viewing the Blocked messages screen marks all unread blocked conversations as read
+        // so the Home screen blocked-messages indicator clears immediately.
+        conversationRepo.getUnreadBlockedMessageCount()
+                .filter { count -> count > 0 }
+                .observeOn(Schedulers.io())
+                .map { conversationRepo.getUnreadBlockedThreadIds() }
+                .filter { ids -> ids.isNotEmpty() }
+                .observeOn(AndroidSchedulers.mainThread())
+                .autoDisposable(view.scope())
+                .subscribe { unreadThreadIds ->
+                    newState { copy(highlightedUnreadIds = highlightedUnreadIds + unreadThreadIds) }
+                    markRead.execute(unreadThreadIds)
+                }
 
         view.menuReadyIntent
                 .autoDisposable(view.scope())

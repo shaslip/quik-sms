@@ -18,6 +18,7 @@
  */
 package dev.octoshrimpy.quik.feature.blocking.filters
 
+import android.net.Uri
 import dev.octoshrimpy.quik.common.base.QkViewContract
 import dev.octoshrimpy.quik.model.MessageContentFilterData
 import io.reactivex.Observable
@@ -27,7 +28,15 @@ interface MessageContentFiltersView : QkViewContract<MessageContentFiltersState>
     fun removeFilter(): Observable<Long>
     fun addFilter(): Observable<*>
     fun saveFilter(): Observable<MessageContentFilterData>
+    fun optionsItemSelected(): Observable<Int>
+    fun importFromUrl(): Observable<String>
+    fun importFromUri(): Observable<Uri>
+    fun exportToUri(): Observable<Uri>
 
     fun showAddDialog()
+    fun showLoadGithubDialog(defaultUrl: String)
+    fun requestImportFile()
+    fun requestExportFile(suggestedFileName: String)
+    fun showMessage(message: String)
 
 }

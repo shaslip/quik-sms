@@ -40,12 +40,15 @@ class BlockedMessagesAdapter @Inject constructor(
 ) : QkRealmAdapter<Conversation, QkBindingViewHolder<BlockedListItemBinding>>() {
 
     val clicks: PublishSubject<Long> = PublishSubject.create()
+    var highlightedUnreadIds: Set<Long> = emptySet()
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): QkBindingViewHolder<BlockedListItemBinding> {
         val binding = BlockedListItemBinding.inflate(LayoutInflater.from(parent.context), parent, false)
 
         if (viewType == 0) {
             binding.title.setTypeface(binding.title.typeface, Typeface.BOLD)
+            binding.snippet.setTypeface(binding.snippet.typeface, Typeface.BOLD)
+            binding.snippet.setTextColor(binding.root.context.resolveThemeColor(android.R.attr.textColorPrimary))
             binding.date.setTypeface(binding.date.typeface, Typeface.BOLD)
             binding.date.setTextColor(binding.root.context.resolveThemeColor(android.R.attr.textColorPrimary))
         }
@@ -78,20 +81,26 @@ class BlockedMessagesAdapter @Inject constructor(
         binding.title.text = conversation.getTitle()
         binding.date.text = dateFormatter.getConversationTimestamp(conversation.date)
 
+        val snippetText = conversation.snippet.orEmpty()
+        binding.snippet.text = snippetText
+        binding.snippet.isVisible = snippetText.isNotEmpty()
+
         binding.blocker.text = when (conversation.blockingClient) {
             Preferences.BLOCKING_MANAGER_CC -> context.getString(R.string.blocking_manager_call_control_title)
             Preferences.BLOCKING_MANAGER_SIA -> context.getString(R.string.blocking_manager_sia_title)
             else -> null
         }
 
-        binding.reason.text = conversation.blockReason
+        val reasonText = conversation.blockReason.orEmpty()
+        binding.reason.text = reasonText
         binding.blocker.isVisible = binding.blocker.text.isNotEmpty()
-        binding.reason.isVisible = binding.blocker.text.isNotEmpty()
+        binding.reason.isVisible = reasonText.isNotEmpty()
     }
 
     override fun getItemViewType(position: Int): Int {
         val conversation = getItem(position)
-        return if (conversation?.unread == false) 1 else 0
+        val isUnread = (conversation?.unread == true) || (conversation?.id in highlightedUnreadIds)
+        return if (isUnread) 0 else 1
     }
 
 }

@@ -118,7 +118,49 @@
             android:layout_width="match_parent"
             android:layout_height="1dp"
             android:background="?android:attr/divider"
-            app:layout_constraintBottom_toTopOf="@id/snackbar" />
+            app:layout_constraintBottom_toTopOf="@id/blockedBanner" />
+
+        <LinearLayout
+            android:id="@+id/blockedBanner"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="?attr/colorPrimary"
+            android:gravity="center_vertical"
+            android:minHeight="48dp"
+            android:orientation="horizontal"
+            android:paddingStart="16dp"
+            android:paddingTop="6dp"
+            android:paddingEnd="8dp"
+            android:paddingBottom="6dp"
+            android:visibility="gone"
+            app:layout_constraintBottom_toTopOf="@id/snackbar"
+            tools:visibility="visible">
+
+            <ImageView
+                android:id="@+id/blockedBannerIcon"
+                android:layout_width="20dp"
+                android:layout_height="20dp"
+                android:src="@drawable/ic_block_white_24dp"
+                app:tint="?android:attr/textColorSecondary" />
+
+            <dev.octoshrimpy.quik.common.widget.QkTextView
+                android:id="@+id/blockedBannerText"
+                style="@style/TextPrimary"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="12dp"
+                android:layout_marginEnd="8dp"
+                android:layout_weight="1"
+                tools:text="2 messages in blocked" />
+
+            <dev.octoshrimpy.quik.common.widget.QkTextView
+                android:id="@+id/blockedBannerView"
+                style="@style/TextButton"
+                android:background="?attr/selectableItemBackground"
+                android:text="@string/main_blocked_messages_view"
+                tools:textColor="@color/tools_theme" />
+
+        </LinearLayout>
 
         <ViewStub
             android:id="@+id/snackbar"

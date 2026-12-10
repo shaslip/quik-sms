@@ -1,0 +1,77 @@
+{
+  "version": 1,
+  "filters": [
+    {
+      "value": "(?i)\\b(pre-?approved|qualify|eligible)\\b[\\s\\S]{0,45}\\b(auto|car|vehicle)\\s+(loan|financing|refinanc)",
+      "caseSensitive": false,
+      "isRegex": true,
+      "includeContacts": false
+    },
+    {
+      "value": "(?i)\\b(auto|car)\\s+loan\\b[\\s\\S]{0,45}\\b(bad\\s+credit|no\\s+credit|apply\\s+now|rates?\\s+as\\s+low)",
+      "caseSensitive": false,
+      "isRegex": true,
+      "includeContacts": false
+    },
+    {
+      "value": "(?i)\\b(extended\\s+(auto|car|vehicle)\\s+warranty|vehicle\\s+service\\s+contract|factory\\s+warranty\\s+(has\\s+)?expir)",
+      "caseSensitive": false,
+      "isRegex": true,
+      "includeContacts": false
+    },
+    {
+      "value": "(?i)\\bhome\\s+warranty\\b[\\s\\S]{0,45}\\b(expir|final\\s+notice|renew\\s+now|coverage\\s+lapse)",
+      "caseSensitive": false,
+      "isRegex": true,
+      "includeContacts": false
+    },
+    {
+      "value": "(?i)\\b(debt\\s+(relief|forgiveness|consolidation)|irs\\s+(tax\\s+)?(forgiveness|fresh\\s+start))\\b[\\s\\S]{0,55}\\b(qualify|enroll|program|reply)\\b",
+      "caseSensitive": false,
+      "isRegex": true,
+      "includeContacts": false
+    },
+    {
+      "value": "(?i)\\bpre-?approved\\s+for\\s+(a\\s+loan\\s+of\\s+|up\\s+to\\s+)?\\$[0-9,]{3,}\\b",
+      "caseSensitive": false,
+      "isRegex": true,
+      "includeContacts": false
+    },
+    {
+      "value": "(?i)\\b(e-?z\\s*pass|fastrak|sunpass|txtag|unpaid\\s+toll|toll\\s+(evasion|invoice))\\b[\\s\\S]{0,70}\\b(late\\s+fee|license\\s+suspension|avoid\\s+penalt|https?://)",
+      "caseSensitive": false,
+      "isRegex": true,
+      "includeContacts": false
+    },
+    {
+      "value": "(?i)\\b(usps|ups|fedex|dhl|package|parcel)\\b[\\s\\S]{0,80}https?://[^\\s/]+\\.(top|vip|icu|xyz|buzz|loan|work|click)\\b",
+      "caseSensitive": false,
+      "isRegex": true,
+      "includeContacts": false
+    },
+    {
+      "value": "(?i)\\b(earn|make)\\s+\\$?[0-9]{2,4}\\s*(\\+|-\\s*\\$?[0-9]{3,5})?\\s*(per|a|/)\\s*(day|hour)\\b[\\s\\S]{0,65}\\b(remote|from\\s+home|part-?time|whatsapp|telegram)\\b",
+      "caseSensitive": false,
+      "isRegex": true,
+      "includeContacts": false
+    },
+    {
+      "value": "(?i)\\b(contact|message|add)\\s+(me|us|our\\s+recruiter|hiring\\s+manager)\\s+(on|via)\\s+(whatsapp|telegram)\\b",
+      "caseSensitive": false,
+      "isRegex": true,
+      "includeContacts": false
+    },
+    {
+      "value": "(?i)\\b(free\\s+spins|no\\s+deposit\\s+bonus|claim\\s+your\\s+\\$?[0-9]+\\s+(walmart|amazon|costco|target)\\s+(gift\\s*card|reward))\\b",
+      "caseSensitive": false,
+      "isRegex": true,
+      "includeContacts": false
+    },
+    {
+      "value": "(?i)\\b(cash\\s+offer\\s+(for|on)\\s+your\\s+(home|house|property)|interested\\s+in\\s+buying\\s+your\\s+(home|house|property))\\b",
+      "caseSensitive": false,
+      "isRegex": true,
+      "includeContacts": false
+    }
+  ]
+}

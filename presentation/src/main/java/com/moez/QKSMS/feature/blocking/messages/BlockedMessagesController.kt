@@ -92,7 +92,12 @@ class BlockedMessagesController : QkController<BlockedMessagesControllerBinding,
     }
 
     override fun render(state: BlockedMessagesState) {
+        val highlightChanged = blockedMessagesAdapter.highlightedUnreadIds != state.highlightedUnreadIds
+        blockedMessagesAdapter.highlightedUnreadIds = state.highlightedUnreadIds
         blockedMessagesAdapter.updateData(state.data)
+        if (highlightChanged) {
+            blockedMessagesAdapter.notifyDataSetChanged()
+        }
 
         val toolbarMenu = themedActivity?.findViewById<Toolbar>(R.id.toolbar)?.menu
         toolbarMenu?.findItem(R.id.block)?.isVisible = state.selected > 0
@@ -121,7 +126,11 @@ class BlockedMessagesController : QkController<BlockedMessagesControllerBinding,
     }
 
     override fun goBack() {
-        router.popCurrentController()
+        if (router.backstackSize > 1) {
+            router.popCurrentController()
+        } else {
+            activity?.finish()
+        }
     }
 
 }

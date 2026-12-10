@@ -141,6 +141,12 @@ class Navigator @Inject constructor(
         startActivity(Intent(context, BlockingActivity::class.java))
     }
 
+    fun showBlockedMessages() {
+        val intent = Intent(context, BlockingActivity::class.java)
+            .putExtra(BlockingActivity.EXTRA_OPEN_BLOCKED_MESSAGES, true)
+        startActivity(intent)
+    }
+
     fun viewFile(uri: Uri, mimeType: String) {
         val intent = Intent(Intent.ACTION_VIEW)
                 .setDataAndType(uri, mimeType.lowercase())

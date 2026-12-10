@@ -26,8 +26,13 @@ import dagger.android.AndroidInjection
 import dev.octoshrimpy.quik.R
 import dev.octoshrimpy.quik.common.base.QkThemedActivity
 import dev.octoshrimpy.quik.databinding.ContainerActivityBinding
+import dev.octoshrimpy.quik.feature.blocking.messages.BlockedMessagesController
 
 class BlockingActivity : QkThemedActivity() {
+
+    companion object {
+        const val EXTRA_OPEN_BLOCKED_MESSAGES = "openBlockedMessages"
+    }
 
     private lateinit var router: Router
     private lateinit var binding: ContainerActivityBinding
@@ -40,7 +45,12 @@ class BlockingActivity : QkThemedActivity() {
 
         router = Conductor.attachRouter(this, binding.container, savedInstanceState)
         if (!router.hasRootController()) {
-            router.setRoot(RouterTransaction.with(BlockingController()))
+            val rootController = if (intent.getBooleanExtra(EXTRA_OPEN_BLOCKED_MESSAGES, false)) {
+                BlockedMessagesController()
+            } else {
+                BlockingController()
+            }
+            router.setRoot(RouterTransaction.with(rootController))
         }
     }
 

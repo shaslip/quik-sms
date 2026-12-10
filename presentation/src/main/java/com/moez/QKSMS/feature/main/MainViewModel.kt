@@ -120,6 +120,12 @@ class MainViewModel @Inject constructor(
                 newState { copy(scheduledConversationIds = ids) }
             }
 
+        // Observe unread blocked message count for the Home bottom bar
+        disposables += conversationRepo.getUnreadBlockedMessageCount()
+            .subscribe { count ->
+                newState { copy(unreadBlockedCount = count) }
+            }
+
         // Migrate the preferences from 2.7.3
         migratePreferences.execute(Unit)
 
@@ -623,6 +629,10 @@ class MainViewModel @Inject constructor(
         view.snackbarDismissIntent
                 .autoDisposable(view.scope())
                 .subscribe { prefs.notificationPermissionHintDismissed.set(true) }
+
+        view.viewBlockedMessagesIntent
+                .autoDisposable(view.scope())
+                .subscribe { navigator.showBlockedMessages() }
     }
 
 }

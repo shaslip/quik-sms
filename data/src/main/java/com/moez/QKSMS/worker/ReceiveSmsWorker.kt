@@ -26,6 +26,7 @@ import dev.octoshrimpy.quik.blocking.BlockingClient
 import dev.octoshrimpy.quik.interactor.UpdateBadge
 import dev.octoshrimpy.quik.manager.NotificationManager
 import dev.octoshrimpy.quik.manager.ShortcutManager
+import dev.octoshrimpy.quik.model.MessageContentFilter
 import dev.octoshrimpy.quik.repository.ContactRepository
 import dev.octoshrimpy.quik.repository.ConversationRepository
 import dev.octoshrimpy.quik.repository.MessageContentFilterRepository
@@ -62,49 +63,61 @@ class ReceiveSmsWorker(appContext: Context, workerParams: WorkerParameters)
         val message = messageRepo.getMessage(messageId) ?: return Result.failure(inputData)
 
         val action = blockingClient.shouldBlock(message.address).blockingGet()
+        val matchedFilter = filterRepo.findMatchingFilter(message.getText(), message.address, contactsRepo)
+        val shouldDrop = prefs.drop.get()
+
+        if (((action is BlockingClient.Action.Block) || (matchedFilter != null)) && shouldDrop) {
+            // blocked/filtered and 'drop blocked' remove from db and don't continue
+            Timber.v("message is blocked/filtered and drop blocked is on. dropped")
+            messageRepo.deleteMessages(listOf(message.id))
+            return Result.success()
+        }
+
+        // Ensure conversation exists in Realm and points to latest message before updating block state
+        conversationRepo.getOrCreateConversation(message.threadId)
+        conversationRepo.updateConversations(listOf(message.threadId))
 
         when {
-            ((action is BlockingClient.Action.Block) && prefs.drop.get()) -> {
-                // blocked and 'drop blocked' remove from db and don't continue
-                Timber.v("address is blocked and drop blocked is on. dropped")
-                messageRepo.deleteMessages(listOf(message.id))
-                return Result.failure(inputData)
-            }
-
             action is BlockingClient.Action.Block -> {
                 // blocked
                 Timber.v("address is blocked")
-                messageRepo.markRead(listOf(message.threadId))
+                val reason = action.reason?.takeIf { it.isNotBlank() }
+                    ?: matchedFilter?.toBlockReason()
+                    ?: "Blocked number"
                 conversationRepo.markBlocked(
                     listOf(message.threadId),
                     prefs.blockingManager.get(),
-                    action.reason
+                    reason
+                )
+            }
+
+            matchedFilter != null -> {
+                Timber.v("message blocked based on content filters")
+                conversationRepo.markBlocked(
+                    listOf(message.threadId),
+                    prefs.blockingManager.get(),
+                    matchedFilter.toBlockReason()
                 )
             }
 
             action is BlockingClient.Action.Unblock -> {
-                // unblock
-                Timber.v("unblock conversation if blocked")
-                conversationRepo.markUnblocked(message.threadId)
+                // unblock unless conversation was blocked by a message content filter
+                val existing = conversationRepo.getConversation(message.threadId)
+                if (!MessageContentFilter.isContentFilterReason(existing?.blockReason)) {
+                    Timber.v("unblock conversation if blocked")
+                    conversationRepo.markUnblocked(message.threadId)
+                }
             }
         }
 
-        val messageFilterAction = filterRepo.isBlocked(message.getText(), message.address, contactsRepo)
-        if (messageFilterAction) {
-            Timber.v("message dropped based on content filters")
-            messageRepo.deleteMessages(listOf(message.id))
-            return Result.failure(inputData)
-        }
-
-        // update and fetch conversation
-        conversationRepo.updateConversations(listOf(message.threadId))
+        // fetch updated conversation
         val conversation = conversationRepo.getOrCreateConversation(message.threadId)
             ?: return Result.failure(inputData)
 
         // don't notify (continue) for blocked conversations
         if (conversation.blocked) {
             Timber.v("no notifications for blocked")
-            return Result.failure(inputData)
+            return Result.success()
         }
 
         // unarchive conversation if necessary

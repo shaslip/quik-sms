@@ -48,6 +48,7 @@ import dev.octoshrimpy.quik.interactor.UpdateBadge
 import dev.octoshrimpy.quik.manager.ActiveConversationManager
 import dev.octoshrimpy.quik.manager.NotificationManager
 import dev.octoshrimpy.quik.manager.ShortcutManager
+import dev.octoshrimpy.quik.model.MessageContentFilter
 import dev.octoshrimpy.quik.receiver.MessageSentReceiver
 import dev.octoshrimpy.quik.repository.ContactRepository
 import dev.octoshrimpy.quik.repository.ConversationRepository
@@ -165,37 +166,47 @@ class ReceiveMmsWorker(appContext: Context, workerParams: WorkerParameters)
                     // turns out that it should be dropped, then delete it
                     // TODO Don't store blocked messages in the first place
                     val action = blockingClient.shouldBlock(message.address).blockingGet()
+                    val matchedFilter = filterRepo.findMatchingFilter(message.getText(), message.address, contactsRepo)
                     val shouldDrop = prefs.drop.get()
-                    Timber.v("block=$action, drop=$shouldDrop")
+                    Timber.v("block=$action, matchedFilter=${matchedFilter?.value}, drop=$shouldDrop")
 
-                    if (action is BlockingClient.Action.Block && shouldDrop) {
+                    if (((action is BlockingClient.Action.Block) || (matchedFilter != null)) && shouldDrop) {
+                        Timber.v("mms blocked/filtered and drop is on. dropped")
                         messageRepo.deleteMessages(listOf(message.id))
                     } else {
-                        when (action) {
-                            is BlockingClient.Action.Block -> {
-                                messageRepo.markRead(listOf(message.threadId))
+                        // Ensure conversation exists and points to latest message before updating block state
+                        conversationRepo.getOrCreateConversation(message.threadId)
+                        conversationRepo.updateConversations(listOf(message.threadId))
+
+                        when {
+                            action is BlockingClient.Action.Block -> {
+                                val reason = action.reason?.takeIf { it.isNotBlank() }
+                                    ?: matchedFilter?.toBlockReason()
+                                    ?: "Blocked number"
                                 conversationRepo.markBlocked(
                                     listOf(message.threadId),
                                     prefs.blockingManager.get(),
-                                    action.reason
+                                    reason
                                 )
                             }
 
-                            is BlockingClient.Action.Unblock ->
-                                conversationRepo.markUnblocked(message.threadId)
+                            matchedFilter != null -> {
+                                Timber.v("mms blocked based on content filters")
+                                conversationRepo.markBlocked(
+                                    listOf(message.threadId),
+                                    prefs.blockingManager.get(),
+                                    matchedFilter.toBlockReason()
+                                )
+                            }
 
-                            else -> Unit
+                            action is BlockingClient.Action.Unblock -> {
+                                val existing = conversationRepo.getConversation(message.threadId)
+                                if (!MessageContentFilter.isContentFilterReason(existing?.blockReason)) {
+                                    conversationRepo.markUnblocked(message.threadId)
+                                }
+                            }
                         }
 
-                        val messageFilterAction = filterRepo.isBlocked(message.getText(), message.address, contactsRepo)
-                        if (messageFilterAction) {
-                            Timber.v("message dropped based on content filters")
-                            messageRepo.deleteMessages(listOf(message.id))
-                            return Result.failure(inputData)
-                        }
-
-                        // update the conversation
-                        conversationRepo.updateConversations(listOf(message.threadId))
                         val conversation =
                             conversationRepo.getOrCreateConversation(message.threadId)
                                 ?: return Result.failure(inputData)
@@ -203,31 +214,26 @@ class ReceiveMmsWorker(appContext: Context, workerParams: WorkerParameters)
                         // don't notify (continue) for blocked conversations
                         if (conversation.blocked) {
                             Timber.v("no notifications for blocked")
-                            return Result.success(inputData)
+                        } else {
+                            // unarchive conversation if necessary
+                            if (conversation.archived) {
+                                Timber.v("conversation unarchived")
+                                conversationRepo.markUnarchived(listOf(conversation.id))
+                            }
+
+                            // update/create notification
+                            Timber.v("update/create notification")
+                            notificationManager.update(conversation.id)
+
+                            // update shortcuts
+                            Timber.v("update shortcuts")
+                            shortcutManager.updateShortcuts()
+                            shortcutManager.getOrCreateShortcut(conversation.id)
+
+                            // update the badge and widget
+                            Timber.v("update badge and widget")
+                            updateBadge.execute(Unit)
                         }
-
-                        // unarchive conversation if necessary
-                        if (conversation.archived)
-                            conversationRepo.markUnarchived(listOf(conversation.id))
-
-                        // unarchive conversation if necessary
-                        if (conversation.archived) {
-                            Timber.v("conversation unarchived")
-                            conversationRepo.markUnarchived(listOf(conversation.id))
-                        }
-
-                        // update/create notification
-                        Timber.v("update/create notification")
-                        notificationManager.update(conversation.id)
-
-                        // update shortcuts
-                        Timber.v("update shortcuts")
-                        shortcutManager.updateShortcuts()
-                        shortcutManager.getOrCreateShortcut(conversation.id)
-
-                        // update the badge and widget
-                        Timber.v("update badge and widget")
-                        updateBadge.execute(Unit)
                     }
 
                     // send ack to mmsc

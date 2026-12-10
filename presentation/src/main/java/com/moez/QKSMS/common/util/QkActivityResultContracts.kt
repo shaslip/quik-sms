@@ -36,4 +36,20 @@ class QkActivityResultContracts {
         }
     }
 
+    class CreateDocument(private val mimeType: String = "application/json") : ActivityResultContract<String, Uri>() {
+        override fun createIntent(context: Context, input: String): Intent {
+            return Intent(Intent.ACTION_CREATE_DOCUMENT)
+                    .addCategory(Intent.CATEGORY_OPENABLE)
+                    .setType(mimeType)
+                    .putExtra(Intent.EXTRA_TITLE, input)
+        }
+
+        override fun parseResult(resultCode: Int, intent: Intent?): Uri {
+            if (resultCode != Activity.RESULT_OK)
+                return Uri.EMPTY
+
+            return intent?.data ?: Uri.EMPTY
+        }
+    }
+
 }

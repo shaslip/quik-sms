@@ -23,5 +23,6 @@ import io.realm.RealmResults
 
 data class BlockedMessagesState(
     val data: RealmResults<Conversation>? = null,
-    val selected: Int = 0
+    val selected: Int = 0,
+    val highlightedUnreadIds: Set<Long> = emptySet()
 )

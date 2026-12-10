@@ -41,6 +41,10 @@ interface ConversationRepository {
 
     fun getBlockedConversationsAsync(): RealmResults<Conversation>
 
+    fun getUnreadBlockedMessageCount(): Observable<Int>
+
+    fun getUnreadBlockedThreadIds(): List<Long>
+
     fun getConversationAsync(threadId: Long): Conversation
 
     fun getConversation(threadId: Long): Conversation?

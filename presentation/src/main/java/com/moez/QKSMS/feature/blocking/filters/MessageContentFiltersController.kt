@@ -18,8 +18,14 @@
  */
 package dev.octoshrimpy.quik.feature.blocking.filters
 
+import android.net.Uri
 import android.view.LayoutInflater
+import android.view.Menu
+import android.view.MenuInflater
+import android.view.MenuItem
 import android.view.View
+import android.widget.Toast
+import androidx.activity.result.ActivityResultLauncher
 import androidx.appcompat.app.AlertDialog
 import com.jakewharton.rxbinding2.view.clicks
 import com.uber.autodispose.android.lifecycle.scope
@@ -27,16 +33,19 @@ import com.uber.autodispose.autoDisposable
 import dev.octoshrimpy.quik.R
 import dev.octoshrimpy.quik.common.base.QkController
 import dev.octoshrimpy.quik.common.util.Colors
+import dev.octoshrimpy.quik.common.util.QkActivityResultContracts
 import dev.octoshrimpy.quik.common.util.extensions.setBackgroundTint
 import dev.octoshrimpy.quik.common.util.extensions.setTint
 import dev.octoshrimpy.quik.common.widget.PreferenceView
+import dev.octoshrimpy.quik.databinding.MessageContentFiltersAddDialogBinding
+import dev.octoshrimpy.quik.databinding.MessageContentFiltersControllerBinding
+import dev.octoshrimpy.quik.databinding.TextInputDialogBinding
 import dev.octoshrimpy.quik.injection.appComponent
 import dev.octoshrimpy.quik.model.MessageContentFilterData
-import dev.octoshrimpy.quik.databinding.MessageContentFiltersControllerBinding
-import dev.octoshrimpy.quik.databinding.MessageContentFiltersAddDialogBinding
 import io.reactivex.Observable
 import io.reactivex.subjects.PublishSubject
 import io.reactivex.subjects.Subject
+import java.util.regex.PatternSyntaxException
 import javax.inject.Inject
 
 class MessageContentFiltersController : QkController<MessageContentFiltersControllerBinding, MessageContentFiltersView, MessageContentFiltersState,
@@ -47,6 +56,13 @@ class MessageContentFiltersController : QkController<MessageContentFiltersContro
 
     private val adapter = MessageContentFiltersAdapter()
     private val saveFilterSubject: Subject<MessageContentFilterData> = PublishSubject.create()
+    private val optionsItemSubject: Subject<Int> = PublishSubject.create()
+    private val importUrlSubject: Subject<String> = PublishSubject.create()
+    private val importUriSubject: Subject<Uri> = PublishSubject.create()
+    private val exportUriSubject: Subject<Uri> = PublishSubject.create()
+
+    private var openDocumentLauncher: ActivityResultLauncher<QkActivityResultContracts.OpenDocumentParams>? = null
+    private var createDocumentLauncher: ActivityResultLauncher<String>? = null
 
     init {
         appComponent.inject(this)
@@ -58,9 +74,62 @@ class MessageContentFiltersController : QkController<MessageContentFiltersContro
 
     override fun onAttach(view: View) {
         super.onAttach(view)
+        registerDocumentLaunchers()
         presenter.bindIntents(this)
         setTitle(R.string.message_content_filters_title)
         showBackButton(true)
+        setHasOptionsMenu(true)
+    }
+
+    override fun onDetach(view: View) {
+        unregisterDocumentLaunchers()
+        super.onDetach(view)
+    }
+
+    override fun onCreateOptionsMenu(menu: Menu, inflater: MenuInflater) {
+        super.onCreateOptionsMenu(menu, inflater)
+        inflater.inflate(R.menu.message_content_filters, menu)
+    }
+
+    override fun onOptionsItemSelected(item: MenuItem): Boolean {
+        return when (item.itemId) {
+            R.id.load_github, R.id.import_filters, R.id.export_filters -> {
+                optionsItemSubject.onNext(item.itemId)
+                true
+            }
+            else -> super.onOptionsItemSelected(item)
+        }
+    }
+
+    private fun registerDocumentLaunchers() {
+        val registry = themedActivity?.activityResultRegistry ?: return
+        if (openDocumentLauncher == null) {
+            openDocumentLauncher = registry.register(
+                "quik_filters_import",
+                QkActivityResultContracts.OpenDocument()
+            ) { uri ->
+                if (uri != Uri.EMPTY) {
+                    importUriSubject.onNext(uri)
+                }
+            }
+        }
+        if (createDocumentLauncher == null) {
+            createDocumentLauncher = registry.register(
+                "quik_filters_export",
+                QkActivityResultContracts.CreateDocument("application/json")
+            ) { uri ->
+                if (uri != Uri.EMPTY) {
+                    exportUriSubject.onNext(uri)
+                }
+            }
+        }
+    }
+
+    private fun unregisterDocumentLaunchers() {
+        openDocumentLauncher?.unregister()
+        openDocumentLauncher = null
+        createDocumentLauncher?.unregister()
+        createDocumentLauncher = null
     }
 
     override fun onViewCreated() {
@@ -78,6 +147,10 @@ class MessageContentFiltersController : QkController<MessageContentFiltersContro
     override fun removeFilter(): Observable<Long> = adapter.removeMessageContentFilter
     override fun addFilter(): Observable<*> = binding.add.clicks()
     override fun saveFilter(): Observable<MessageContentFilterData> = saveFilterSubject
+    override fun optionsItemSelected(): Observable<Int> = optionsItemSubject
+    override fun importFromUrl(): Observable<String> = importUrlSubject
+    override fun importFromUri(): Observable<Uri> = importUriSubject
+    override fun exportToUri(): Observable<Uri> = exportUriSubject
 
     override fun showAddDialog() {
         val layout = MessageContentFiltersAddDialogBinding.inflate(LayoutInflater.from(activity))
@@ -91,28 +164,83 @@ class MessageContentFiltersController : QkController<MessageContentFiltersContro
             .subscribe { pref ->
                 pref.checkbox?.let { it.isChecked = !it.isChecked }
                 val regexChecked = layout.regexp.checkbox?.isChecked ?: false
+                if (regexChecked) {
+                    layout.caseSensitivity.checkbox?.isChecked = false
+                }
                 layout.caseSensitivity.isEnabled = !regexChecked
             }
 
         val dialog = AlertDialog.Builder(activity!!)
                 .setView(layout.root)
-                .setPositiveButton(R.string.message_content_filters_dialog_create) { _, _ ->
-                    var text = layout.input.text.toString();
-                    if (!text.isBlank()) {
-                        val regexChecked = layout.regexp.checkbox?.isChecked ?: false
-                        if (!regexChecked) text = text.trim()
-                        saveFilterSubject.onNext(
-                            MessageContentFilterData(
-                                text,
-                                (layout.caseSensitivity.checkbox?.isChecked == true) && !regexChecked,
-                                regexChecked,
-                                layout.contacts.checkbox?.isChecked == true
-                            )
-                        )
-                    }
-                }
+                .setPositiveButton(R.string.message_content_filters_dialog_create, null)
                 .setNegativeButton(R.string.button_cancel) { _, _ -> }
+                .create()
+
         dialog.show()
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+            var text = layout.input.text.toString()
+            if (text.isBlank()) {
+                dialog.dismiss()
+                return@setOnClickListener
+            }
+
+            val regexChecked = layout.regexp.checkbox?.isChecked ?: false
+            if (!regexChecked) {
+                text = text.trim()
+            } else {
+                try {
+                    Regex(text)
+                } catch (e: PatternSyntaxException) {
+                    layout.input.error = activity?.getString(R.string.message_content_filters_invalid_regex)
+                    return@setOnClickListener
+                }
+            }
+
+            saveFilterSubject.onNext(
+                MessageContentFilterData(
+                    text,
+                    (layout.caseSensitivity.checkbox?.isChecked == true) && !regexChecked,
+                    regexChecked,
+                    layout.contacts.checkbox?.isChecked == true
+                )
+            )
+            dialog.dismiss()
+        }
+    }
+
+    override fun showLoadGithubDialog(defaultUrl: String) {
+        val act = activity ?: return
+        val inputBinding = TextInputDialogBinding.inflate(LayoutInflater.from(act))
+        inputBinding.field.hint = act.getString(R.string.message_content_filters_github_dialog_hint)
+        inputBinding.field.setText(defaultUrl)
+
+        AlertDialog.Builder(act)
+            .setTitle(R.string.message_content_filters_github_dialog_title)
+            .setView(inputBinding.root)
+            .setPositiveButton(R.string.message_content_filters_github_dialog_load) { _, _ ->
+                val url = inputBinding.field.text?.toString()?.trim().orEmpty()
+                if (url.isNotEmpty()) {
+                    importUrlSubject.onNext(url)
+                }
+            }
+            .setNegativeButton(R.string.button_cancel, null)
+            .show()
+    }
+
+    override fun requestImportFile() {
+        openDocumentLauncher?.launch(
+            QkActivityResultContracts.OpenDocumentParams(
+                mimeTypes = listOf("application/json", "text/plain", "application/octet-stream")
+            )
+        )
+    }
+
+    override fun requestExportFile(suggestedFileName: String) {
+        createDocumentLauncher?.launch(suggestedFileName)
+    }
+
+    override fun showMessage(message: String) {
+        activity?.let { Toast.makeText(it, message, Toast.LENGTH_LONG).show() }
     }
 
 }

@@ -1,5 +1,16 @@
 [
   {
+    "versionCode": 2240,
+    "versionName": "4.3.8",
+    "fixed": [
+      "## What's Changed",
+      "* Route content-filtered messages to Blocked messages when Drop messages is off",
+      "* Fix first-time sender blocking, regex substring/multiline matching, and blocked reason/snippet visibility",
+      "* Add JSON import/export and GitHub pre-defined spam rules loader for message content filters",
+      "* Add Home screen unread blocked messages bar with direct View navigation and auto-mark-read"
+    ]
+  },
+  {
     "versionCode": 2239,
     "versionName": "4.3.7",
     "fixed": [

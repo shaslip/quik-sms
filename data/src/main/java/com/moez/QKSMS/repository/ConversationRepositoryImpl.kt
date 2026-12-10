@@ -37,6 +37,7 @@ import dev.octoshrimpy.quik.util.tryOrNull
 import io.reactivex.Completable
 import io.reactivex.Observable
 import io.reactivex.android.schedulers.AndroidSchedulers
+import io.reactivex.rxkotlin.Observables
 import io.reactivex.schedulers.Schedulers
 import io.realm.Case
 import io.realm.Realm
@@ -195,6 +196,52 @@ class ConversationRepositoryImpl @Inject constructor(
                 arrayOf(Sort.DESCENDING)
             )
             .findAllAsync()
+
+    override fun getUnreadBlockedMessageCount(): Observable<Int> {
+        val realm = Realm.getDefaultInstance()
+        val blockedConversations = realm.where(Conversation::class.java)
+            .equalTo("blocked", true)
+            .findAllAsync()
+            .asObservable()
+            .filter { it.isLoaded && it.isValid }
+
+        val unreadMessages = realm.where(Message::class.java)
+            .equalTo("read", false)
+            .equalTo("isEmojiReaction", false)
+            .findAllAsync()
+            .asObservable()
+            .filter { it.isLoaded && it.isValid }
+
+        return Observables.combineLatest(blockedConversations, unreadMessages) { conversations, messages ->
+            val blockedIds = conversations.asSequence().map { it.id }.toHashSet()
+            if (blockedIds.isEmpty()) 0
+            else messages.count { it.threadId in blockedIds }
+        }
+            .distinctUntilChanged()
+            .subscribeOn(AndroidSchedulers.mainThread())
+    }
+
+    override fun getUnreadBlockedThreadIds(): List<Long> =
+        Realm.getDefaultInstance().use { realm ->
+            realm.refresh()
+            val blockedIds = realm.where(Conversation::class.java)
+                .equalTo("blocked", true)
+                .findAll()
+                .map { it.id }
+                .toLongArray()
+
+            if (blockedIds.isEmpty()) {
+                emptyList()
+            } else {
+                realm.where(Message::class.java)
+                    .anyOf("threadId", blockedIds)
+                    .equalTo("read", false)
+                    .equalTo("isEmojiReaction", false)
+                    .findAll()
+                    .map { it.threadId }
+                    .distinct()
+            }
+        }
 
     override fun getConversationAsync(threadId: Long): Conversation =
         Realm.getDefaultInstance()
@@ -428,22 +475,25 @@ class ConversationRepositoryImpl @Inject constructor(
 
     override fun markBlocked(threadIds: Collection<Long>, blockingClient: Int, blockReason: String?) =
         Realm.getDefaultInstance().use { realm ->
+            realm.refresh()
             val conversations = realm.where(Conversation::class.java)
                 .anyOf("id", threadIds.toLongArray())
-                .equalTo("blocked", false)
                 .findAll()
 
             realm.executeTransaction {
                 conversations.forEach { conversation ->
                     conversation.blocked = true
                     conversation.blockingClient = blockingClient
-                    conversation.blockReason = blockReason
+                    if (blockReason != null) {
+                        conversation.blockReason = blockReason
+                    }
                 }
             }
         }
 
     override fun markUnblocked(vararg threadIds: Long) =
         Realm.getDefaultInstance().use { realm ->
+            realm.refresh()
             val conversations = realm.where(Conversation::class.java)
                 .anyOf("id", threadIds)
                 .findAll()

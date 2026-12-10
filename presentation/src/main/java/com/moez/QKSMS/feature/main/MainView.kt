@@ -43,6 +43,7 @@ interface MainView : QkView<MainState> {
     val undoArchiveIntent: Observable<Unit>
     val snackbarButtonIntent: Observable<Unit>
     val snackbarDismissIntent: Observable<Unit>
+    val viewBlockedMessagesIntent: Observable<Unit>
 
     fun requestDefaultSms()
     fun requestPermissions()
