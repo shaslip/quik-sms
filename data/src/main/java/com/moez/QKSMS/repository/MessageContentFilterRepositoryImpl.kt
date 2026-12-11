@@ -42,9 +42,6 @@ class MessageContentFilterRepositoryImpl @Inject constructor(
 ) : MessageContentFilterRepository {
 
     companion object {
-        const val DEFAULT_GITHUB_FILTERS_URL =
-            "https://raw.githubusercontent.com/shaslip/quik-sms/master/filters/default-spam-filters.json"
-
         private fun isWordChar(c: Char): Boolean = c.isLetterOrDigit() || c == '_'
 
         fun matchesFilter(
@@ -77,11 +74,16 @@ class MessageContentFilterRepositoryImpl @Inject constructor(
 
         fun normalizeGitHubRawUrl(url: String): String {
             val trimmed = url.trim()
-            val blobRegex = Regex("^https?://github\\.com/([^/]+)/([^/]+)/blob/([^?#]+).*$")
-            val match = blobRegex.matchEntire(trimmed)
+            val blobOrRawRegex = Regex("^https?://github\\.com/([^/]+)/([^/]+)/(blob|raw)/([^?#]+).*$")
+            val match = blobOrRawRegex.matchEntire(trimmed)
             return if (match != null) {
-                val (owner, repo, refAndPath) = match.destructured
-                "https://raw.githubusercontent.com/$owner/$repo/$refAndPath"
+                val (owner, repo, _, refAndPath) = match.destructured
+                val normalizedRefAndPath = if (refAndPath.startsWith("refs/")) {
+                    refAndPath
+                } else {
+                    "refs/heads/$refAndPath"
+                }
+                "https://raw.githubusercontent.com/$owner/$repo/$normalizedRefAndPath"
             } else {
                 trimmed
             }

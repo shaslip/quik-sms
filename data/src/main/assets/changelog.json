@@ -1,5 +1,13 @@
 [
   {
+    "versionCode": 2242,
+    "versionName": "4.3.10",
+    "fixed": [
+      "## What's Changed",
+      "* Move external filter rule URL loading into the '+' Create Filter dialog ('Load rules from external source') and remove hardcoded GitHub URL from the 3-dots menu"
+    ]
+  },
+  {
     "versionCode": 2241,
     "versionName": "4.3.9",
     "fixed": [

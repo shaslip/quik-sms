@@ -145,9 +145,11 @@ class MessageContentFilterRepositoryImplTest {
 
     @Test
     fun normalizeGitHubRawUrl_convertsBlobWebUrlToRawContentUrl() {
-        val blobUrl = "https://github.com/shaslip/quik-sms/blob/master/filters/default-spam-filters.json"
-        val expectedRaw = "https://raw.githubusercontent.com/shaslip/quik-sms/master/filters/default-spam-filters.json"
+        val blobUrl = "https://github.com/example/spam-rules/blob/main/filters.json"
+        val githubRawRedirectUrl = "https://github.com/example/spam-rules/raw/refs/heads/main/filters.json"
+        val expectedRaw = "https://raw.githubusercontent.com/example/spam-rules/refs/heads/main/filters.json"
         assertEquals(expectedRaw, MessageContentFilterRepositoryImpl.normalizeGitHubRawUrl(blobUrl))
+        assertEquals(expectedRaw, MessageContentFilterRepositoryImpl.normalizeGitHubRawUrl(githubRawRedirectUrl))
         assertEquals(expectedRaw, MessageContentFilterRepositoryImpl.normalizeGitHubRawUrl(expectedRaw))
     }
 

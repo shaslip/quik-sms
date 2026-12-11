@@ -34,7 +34,6 @@ interface MessageContentFiltersView : QkViewContract<MessageContentFiltersState>
     fun exportToUri(): Observable<Uri>
 
     fun showAddDialog()
-    fun showLoadGithubDialog(defaultUrl: String)
     fun requestImportFile()
     fun requestExportFile(suggestedFileName: String)
     fun showMessage(message: String)

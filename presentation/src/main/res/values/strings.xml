@@ -377,12 +377,12 @@
     <string name="message_content_filters_dialog_contacts_switch">Include contacts</string>
     <string name="message_content_filters_dialog_create">Create</string>
     <string name="message_content_filters_invalid_regex">Invalid regular expression</string>
-    <string name="message_content_filters_menu_github">Load pre-defined rules (GitHub)</string>
+    <string name="message_content_filters_invalid_url">Enter a valid http:// or https:// URL</string>
     <string name="message_content_filters_menu_import">Import rules (JSON)</string>
     <string name="message_content_filters_menu_export">Export rules (JSON)</string>
-    <string name="message_content_filters_github_dialog_title">Load rules from GitHub</string>
-    <string name="message_content_filters_github_dialog_hint">Raw JSON or GitHub file URL</string>
-    <string name="message_content_filters_github_dialog_load">Load</string>
+    <string name="message_content_filters_external_title">Load rules from external source</string>
+    <string name="message_content_filters_external_hint">https://example.com/rules.json</string>
+    <string name="message_content_filters_external_load">Load</string>
     <string name="message_content_filters_loading">Loading rules…</string>
     <string name="message_content_filters_import_summary">Added %1$d rules (%2$d duplicates, %3$d invalid skipped)</string>
     <string name="message_content_filters_import_error">Failed to load rules: %1$s</string>

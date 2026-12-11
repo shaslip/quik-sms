@@ -25,7 +25,6 @@ import dev.octoshrimpy.quik.R
 import dev.octoshrimpy.quik.common.base.QkPresenter
 import dev.octoshrimpy.quik.model.MessageContentFilterImportResult
 import dev.octoshrimpy.quik.repository.MessageContentFilterRepository
-import dev.octoshrimpy.quik.repository.MessageContentFilterRepositoryImpl
 import io.reactivex.Single
 import io.reactivex.android.schedulers.AndroidSchedulers
 import io.reactivex.schedulers.Schedulers
@@ -93,9 +92,6 @@ class MessageContentFiltersPresenter @Inject constructor(
             .autoDisposable(view.scope())
             .subscribe { itemId ->
                 when (itemId) {
-                    R.id.load_github -> view.showLoadGithubDialog(
-                        MessageContentFilterRepositoryImpl.DEFAULT_GITHUB_FILTERS_URL
-                    )
                     R.id.import_filters -> view.requestImportFile()
                     R.id.export_filters -> {
                         val date = SimpleDateFormat("yyyyMMdd", Locale.US).format(Date())

@@ -39,7 +39,6 @@ import dev.octoshrimpy.quik.common.util.extensions.setTint
 import dev.octoshrimpy.quik.common.widget.PreferenceView
 import dev.octoshrimpy.quik.databinding.MessageContentFiltersAddDialogBinding
 import dev.octoshrimpy.quik.databinding.MessageContentFiltersControllerBinding
-import dev.octoshrimpy.quik.databinding.TextInputDialogBinding
 import dev.octoshrimpy.quik.injection.appComponent
 import dev.octoshrimpy.quik.model.MessageContentFilterData
 import io.reactivex.Observable
@@ -93,7 +92,7 @@ class MessageContentFiltersController : QkController<MessageContentFiltersContro
 
     override fun onOptionsItemSelected(item: MenuItem): Boolean {
         return when (item.itemId) {
-            R.id.load_github, R.id.import_filters, R.id.export_filters -> {
+            R.id.import_filters, R.id.export_filters -> {
                 optionsItemSubject.onNext(item.itemId)
                 true
             }
@@ -154,6 +153,7 @@ class MessageContentFiltersController : QkController<MessageContentFiltersContro
 
     override fun showAddDialog() {
         val layout = MessageContentFiltersAddDialogBinding.inflate(LayoutInflater.from(activity))
+        layout.loadExternalUrl.setTextColor(colors.theme().theme)
 
         (0 until layout.addDialog.childCount)
             .map { index -> layout.addDialog.getChildAt(index) }
@@ -176,55 +176,79 @@ class MessageContentFiltersController : QkController<MessageContentFiltersContro
                 .setNegativeButton(R.string.button_cancel) { _, _ -> }
                 .create()
 
+        fun validateAndEmitUrl(): Boolean {
+            val url = layout.externalUrlInput.text?.toString()?.trim().orEmpty()
+            if (url.isEmpty()) return false
+            if (!url.startsWith("https://") && !url.startsWith("http://")) {
+                layout.externalUrlInput.error =
+                    activity?.getString(R.string.message_content_filters_invalid_url)
+                return false
+            }
+            importUrlSubject.onNext(url)
+            return true
+        }
+
+        layout.loadExternalUrl.setOnClickListener {
+            val url = layout.externalUrlInput.text?.toString()?.trim().orEmpty()
+            if (url.isEmpty()) {
+                layout.externalUrlInput.error =
+                    activity?.getString(R.string.message_content_filters_invalid_url)
+                return@setOnClickListener
+            }
+            if (validateAndEmitUrl()) {
+                dialog.dismiss()
+            }
+        }
+
         dialog.show()
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
             var text = layout.input.text.toString()
-            if (text.isBlank()) {
+            val externalUrl = layout.externalUrlInput.text?.toString()?.trim().orEmpty()
+
+            if (text.isBlank() && externalUrl.isEmpty()) {
                 dialog.dismiss()
                 return@setOnClickListener
             }
 
-            val regexChecked = layout.regexp.checkbox?.isChecked ?: false
-            if (!regexChecked) {
-                text = text.trim()
-            } else {
-                try {
-                    Regex(text)
-                } catch (e: PatternSyntaxException) {
-                    layout.input.error = activity?.getString(R.string.message_content_filters_invalid_regex)
-                    return@setOnClickListener
-                }
+            if (externalUrl.isNotEmpty() &&
+                !externalUrl.startsWith("https://") &&
+                !externalUrl.startsWith("http://")
+            ) {
+                layout.externalUrlInput.error =
+                    activity?.getString(R.string.message_content_filters_invalid_url)
+                return@setOnClickListener
             }
 
-            saveFilterSubject.onNext(
-                MessageContentFilterData(
-                    text,
-                    (layout.caseSensitivity.checkbox?.isChecked == true) && !regexChecked,
-                    regexChecked,
-                    layout.contacts.checkbox?.isChecked == true
+            if (text.isNotBlank()) {
+                val regexChecked = layout.regexp.checkbox?.isChecked ?: false
+                if (!regexChecked) {
+                    text = text.trim()
+                } else {
+                    try {
+                        Regex(text)
+                    } catch (e: PatternSyntaxException) {
+                        layout.input.error =
+                            activity?.getString(R.string.message_content_filters_invalid_regex)
+                        return@setOnClickListener
+                    }
+                }
+
+                saveFilterSubject.onNext(
+                    MessageContentFilterData(
+                        text,
+                        (layout.caseSensitivity.checkbox?.isChecked == true) && !regexChecked,
+                        regexChecked,
+                        layout.contacts.checkbox?.isChecked == true
+                    )
                 )
-            )
+            }
+
+            if (externalUrl.isNotEmpty()) {
+                importUrlSubject.onNext(externalUrl)
+            }
+
             dialog.dismiss()
         }
-    }
-
-    override fun showLoadGithubDialog(defaultUrl: String) {
-        val act = activity ?: return
-        val inputBinding = TextInputDialogBinding.inflate(LayoutInflater.from(act))
-        inputBinding.field.hint = act.getString(R.string.message_content_filters_github_dialog_hint)
-        inputBinding.field.setText(defaultUrl)
-
-        AlertDialog.Builder(act)
-            .setTitle(R.string.message_content_filters_github_dialog_title)
-            .setView(inputBinding.root)
-            .setPositiveButton(R.string.message_content_filters_github_dialog_load) { _, _ ->
-                val url = inputBinding.field.text?.toString()?.trim().orEmpty()
-                if (url.isNotEmpty()) {
-                    importUrlSubject.onNext(url)
-                }
-            }
-            .setNegativeButton(R.string.button_cancel, null)
-            .show()
     }
 
     override fun requestImportFile() {
