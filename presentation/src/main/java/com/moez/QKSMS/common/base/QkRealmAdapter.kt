@@ -41,11 +41,19 @@ abstract class QkRealmAdapter<T : RealmModel, VH : QkViewHolder> : RealmRecycler
             if (field === value) return
 
             field = value
-            value?.setVisible(data?.isLoaded == true && data?.isEmpty() == true)
+            refreshEmptyView()
         }
 
-    private val emptyListener: (OrderedRealmCollection<T>) -> Unit = { data ->
-        emptyView?.setVisible(data.isLoaded && data.isEmpty())
+    private val emptyListener: (OrderedRealmCollection<T>) -> Unit = {
+        refreshEmptyView()
+    }
+
+    protected open fun isAdapterEmpty(): Boolean {
+        return data?.isLoaded == true && data?.isEmpty() == true
+    }
+
+    protected fun refreshEmptyView() {
+        emptyView?.setVisible(isAdapterEmpty())
     }
 
     val selectionChanges: Subject<List<Long>> = BehaviorSubject.create()
@@ -92,13 +100,17 @@ abstract class QkRealmAdapter<T : RealmModel, VH : QkViewHolder> : RealmRecycler
         notifyDataSetChanged()
     }
 
-    fun toggleSelectAll() {
-        val needToSelectAll = (selection.size != itemCount)
+    protected open val selectableItemCount: Int
+        get() = itemCount
+
+    open fun toggleSelectAll() {
+        val count = selectableItemCount
+        val needToSelectAll = (selection.size != count)
 
         selection.clear()
 
         if (needToSelectAll) {
-            for (position in 0 until itemCount)
+            for (position in 0 until count)
                 selection += getItemId(position)
             }
 

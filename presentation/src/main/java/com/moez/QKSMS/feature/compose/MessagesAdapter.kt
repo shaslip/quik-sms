@@ -39,6 +39,9 @@ import android.widget.ImageView
 import android.widget.ProgressBar
 import android.widget.TextView
 import androidx.core.net.toUri
+import androidx.core.view.isVisible
+import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.RecyclerView
 import com.jakewharton.rxbinding2.view.clicks
 import com.moez.QKSMS.common.QkMediaPlayer
 import dev.octoshrimpy.quik.R
@@ -63,16 +66,21 @@ import dev.octoshrimpy.quik.feature.compose.BubbleUtils.canGroup
 import dev.octoshrimpy.quik.feature.compose.BubbleUtils.getBubble
 import dev.octoshrimpy.quik.feature.compose.part.PartsAdapter
 import dev.octoshrimpy.quik.feature.extensions.isEmojiOnly
+import dev.octoshrimpy.quik.feature.scheduled.ScheduledMessageAttachmentAdapter
 import dev.octoshrimpy.quik.model.Conversation
 import dev.octoshrimpy.quik.model.Message
 import dev.octoshrimpy.quik.model.Recipient
+import dev.octoshrimpy.quik.model.ScheduledMessage
 import dev.octoshrimpy.quik.databinding.MessageListItemInBinding
 import dev.octoshrimpy.quik.databinding.MessageListItemOutBinding
+import dev.octoshrimpy.quik.databinding.ScheduledMessageListItemOutBinding
 import dev.octoshrimpy.quik.util.PhoneNumberUtils
 import dev.octoshrimpy.quik.util.Preferences
 import io.reactivex.disposables.Disposable
 import io.reactivex.subjects.PublishSubject
 import io.reactivex.subjects.Subject
+import io.realm.OrderedRealmCollection
+import io.realm.RealmChangeListener
 import io.realm.RealmResults
 import java.util.*
 import java.util.concurrent.TimeUnit
@@ -99,6 +107,7 @@ class MessagesAdapter @Inject constructor(
     companion object {
         private const val VIEW_TYPE_MESSAGE_IN = 0
         private const val VIEW_TYPE_MESSAGE_OUT = 1
+        private const val VIEW_TYPE_SCHEDULED_OUT = 2
 
         private const val MAX_MESSAGE_DISPLAY_LENGTH = 5000
     }
@@ -111,16 +120,125 @@ class MessagesAdapter @Inject constructor(
     val resendClicks: Subject<Long> = PublishSubject.create()
     val partContextMenuRegistrar: Subject<View> = PublishSubject.create()
     val reactionClicks: Subject<Long> = PublishSubject.create()
+    val scheduledMessageClicks: Subject<Long> = PublishSubject.create()
+
+    private var messagesResults: RealmResults<Message>? = null
+    private var attachedRecyclerView: RecyclerView? = null
+    private var lastRegularCount: Int = 0
+    private var lastScheduledCount: Int = 0
+
+    val regularItemCount: Int
+        get() = messagesResults?.takeIf { it.isValid && it.isLoaded }?.size ?: 0
+
+    private val scheduledItemCount: Int
+        get() = scheduledMessages?.takeIf { it.isValid && it.isLoaded }?.size ?: 0
+
+    override val selectableItemCount: Int
+        get() = regularItemCount
+
+    private val messagesChangeListener = RealmChangeListener<RealmResults<Message>> {
+        val prevTotal = lastRegularCount + lastScheduledCount
+        val newRegular = regularItemCount
+        val addedRegular = newRegular > lastRegularCount
+        lastRegularCount = newRegular
+
+        refreshEmptyView()
+        notifyDataSetChanged()
+
+        if (addedRegular) {
+            scrollToBottomIfNearEnd(prevTotal, force = false)
+        }
+    }
+
+    private val scheduledChangeListener = RealmChangeListener<RealmResults<ScheduledMessage>> {
+        val prevTotal = lastRegularCount + lastScheduledCount
+        val newScheduled = scheduledItemCount
+        val addedScheduled = newScheduled > lastScheduledCount
+        lastScheduledCount = newScheduled
+
+        refreshEmptyView()
+        notifyDataSetChanged()
+
+        if (addedScheduled) {
+            scrollToBottomIfNearEnd(prevTotal, force = true)
+        }
+    }
 
     var data: Pair<Conversation, RealmResults<Message>>? = null
         set(value) {
             if (field === value) return
 
+            messagesResults?.takeIf { it.isValid }?.removeChangeListener(messagesChangeListener)
             field = value
+            messagesResults = value?.second
             contactCache.clear()
 
-            updateData(value?.second)
+            if (attachedRecyclerView != null) {
+                messagesResults?.takeIf { it.isValid }?.addChangeListener(messagesChangeListener)
+            }
+            lastRegularCount = regularItemCount
+            refreshEmptyView()
+            notifyDataSetChanged()
         }
+
+    var scheduledMessages: RealmResults<ScheduledMessage>? = null
+        set(value) {
+            if (field === value) return
+
+            field?.takeIf { it.isValid }?.removeChangeListener(scheduledChangeListener)
+            field = value
+            if (attachedRecyclerView != null) {
+                value?.takeIf { it.isValid }?.addChangeListener(scheduledChangeListener)
+            }
+            lastScheduledCount = scheduledItemCount
+            refreshEmptyView()
+            notifyDataSetChanged()
+        }
+
+    override fun getData(): OrderedRealmCollection<Message>? = messagesResults
+
+    override fun isAdapterEmpty(): Boolean {
+        return messagesResults?.isLoaded == true && regularItemCount == 0 && scheduledItemCount == 0
+    }
+
+    override fun onAttachedToRecyclerView(recyclerView: RecyclerView) {
+        super.onAttachedToRecyclerView(recyclerView)
+        attachedRecyclerView = recyclerView
+        messagesResults?.takeIf { it.isValid }?.addChangeListener(messagesChangeListener)
+        scheduledMessages?.takeIf { it.isValid }?.addChangeListener(scheduledChangeListener)
+    }
+
+    override fun onDetachedFromRecyclerView(recyclerView: RecyclerView) {
+        super.onDetachedFromRecyclerView(recyclerView)
+        attachedRecyclerView = null
+        messagesResults?.takeIf { it.isValid }?.removeChangeListener(messagesChangeListener)
+        scheduledMessages?.takeIf { it.isValid }?.removeChangeListener(scheduledChangeListener)
+    }
+
+    private fun scrollToBottomIfNearEnd(prevTotal: Int, force: Boolean) {
+        val rv = attachedRecyclerView ?: return
+        val lm = rv.layoutManager as? LinearLayoutManager ?: return
+        val total = itemCount
+        if (total <= 0) return
+
+        val lastVisible = lm.findLastVisibleItemPosition()
+        if (force || prevTotal == 0 || lastVisible >= prevTotal - 2) {
+            rv.scrollToPosition(total - 1)
+        }
+    }
+
+    override fun getItemCount(): Int = regularItemCount + scheduledItemCount
+
+    override fun getItem(index: Int): Message? {
+        val list = messagesResults?.takeIf { it.isValid && it.isLoaded } ?: return null
+        return if (index in 0 until list.size) list[index] else null
+    }
+
+    private fun getScheduledItem(position: Int): ScheduledMessage? {
+        val list = scheduledMessages?.takeIf { it.isValid && it.isLoaded } ?: return null
+        val scheduledIndex = position - regularItemCount
+        return if (scheduledIndex in 0 until list.size) list[scheduledIndex] else null
+    }
 
     /**
      * Safely return the conversation, if available
@@ -139,6 +257,26 @@ class MessagesAdapter @Inject constructor(
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): QkViewHolder {
         // Use the parent's context to inflate the layout, otherwise link clicks will crash the app
         val inflater = LayoutInflater.from(parent.context)
+
+        if (viewType == VIEW_TYPE_SCHEDULED_OUT) {
+            val binding = ScheduledMessageListItemOutBinding.inflate(inflater, parent, false)
+            val attachmentAdapter = ScheduledMessageAttachmentAdapter(context)
+            binding.attachments.adapter = attachmentAdapter
+            return QkViewHolder(binding.root).apply {
+                val emitScheduledClick = {
+                    getScheduledItem(adapterPosition)?.let { scheduled ->
+                        scheduledMessageClicks.onNext(scheduled.id)
+                    }
+                }
+                binding.root.setOnClickListener { emitScheduledClick() }
+                binding.root.setOnLongClickListener { emitScheduledClick(); true }
+                binding.body.setOnClickListener { emitScheduledClick() }
+                binding.body.setOnLongClickListener { emitScheduledClick(); true }
+                binding.scheduleIcon.setOnClickListener { emitScheduledClick() }
+                binding.scheduleIcon.setOnLongClickListener { emitScheduledClick(); true }
+                attachmentAdapter.onItemClick = { emitScheduledClick() }
+            }
+        }
 
         val view: View
         val body: TextView
@@ -191,6 +329,12 @@ class MessagesAdapter @Inject constructor(
     }
 
     override fun onBindViewHolder(holder: QkViewHolder, position: Int) {
+        if (getItemViewType(position) == VIEW_TYPE_SCHEDULED_OUT) {
+            val scheduled = getScheduledItem(position) ?: return
+            bindScheduledMessage(holder, scheduled)
+            return
+        }
+
         val message = getItem(position) ?: return
         val previous = if (position == 0) null else getItem(position - 1)
         val next = if (position == itemCount - 1) null else getItem(position + 1)
@@ -503,11 +647,46 @@ class MessagesAdapter @Inject constructor(
         }
     }
 
+    private fun bindScheduledMessage(holder: QkViewHolder, scheduled: ScheduledMessage) {
+        val binding = ScheduledMessageListItemOutBinding.bind(holder.itemView)
+        binding.scheduleIcon.setTint(theme.theme)
+
+        val displayBody = scheduled.body.truncateWithEllipses(MAX_MESSAGE_DISPLAY_LENGTH)
+        val emojiOnly = displayBody.isNotBlank() && displayBody.isEmojiOnly()
+        textViewStyler.setTextSize(
+            binding.body,
+            if (emojiOnly) TextViewStyler.SIZE_EMOJI else TextViewStyler.SIZE_PRIMARY
+        )
+        binding.body.text = displayBody
+        binding.body.isVisible = displayBody.isNotBlank()
+        binding.body.setBackgroundTint(theme.theme.withAlpha(0x99))
+
+        val attachmentAdapter = binding.attachments.adapter as? ScheduledMessageAttachmentAdapter
+        attachmentAdapter?.data = scheduled.attachments.map(Uri::parse)
+        binding.attachments.isVisible = scheduled.attachments.isNotEmpty()
+
+        val simLabel = subs.find { it.subscriptionId == scheduled.subId }
+            ?.simSlotIndex
+            ?.plus(1)
+            ?.takeIf { subs.size > 1 }
+            ?.let { context.getString(R.string.message_status_sim, it) }
+        val scheduledStatus = context.getString(
+            R.string.message_status_scheduled,
+            dateFormatter.getScheduledTimestamp(scheduled.date)
+        )
+        binding.status.text = simLabel?.let { "$scheduledStatus • $it" } ?: scheduledStatus
+    }
+
     override fun getItemId(position: Int): Long {
+        if (position >= regularItemCount) {
+            val scheduledId = getScheduledItem(position)?.id ?: return -1
+            return -(scheduledId + 10_000L)
+        }
         return getItem(position)?.id ?: -1
     }
 
     override fun getItemViewType(position: Int): Int {
+        if (position >= regularItemCount) return VIEW_TYPE_SCHEDULED_OUT
         val message = getItem(position) ?: return -1
         return when (message.isMe()) {
             true -> VIEW_TYPE_MESSAGE_OUT

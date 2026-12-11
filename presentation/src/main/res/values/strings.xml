@@ -199,6 +199,7 @@
     <string name="compose_toast_drag_stt">Move the speech-to-text button anywhere you like</string>
 
     <string name="message_status_sending">Sending…</string>
+    <string name="message_status_scheduled">Scheduled • %s</string>
     <string name="message_status_delivered">Delivered %s</string>
     <string name="message_status_failed">Failed to send. Tap to try again</string>
     <string name="message_status_sim">SIM %1$d</string>

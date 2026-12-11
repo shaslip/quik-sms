@@ -163,6 +163,11 @@ class ComposeActivity : QkThemedActivity(), ComposeView {
     override val clearCurrentMessageIntent: Subject<Boolean> = PublishSubject.create()
     override val messageLinkAskIntent: Subject<Uri> by lazy { messageAdapter.messageLinkClicks }
     override val reactionClickIntent: Subject<Long> by lazy { messageAdapter.reactionClicks }
+    override val scheduledMessageClickIntent: Subject<Long> by lazy { messageAdapter.scheduledMessageClicks }
+    override val sendScheduledNowIntent: Subject<Long> = PublishSubject.create()
+    override val editScheduledMessageIntent: Subject<Long> = PublishSubject.create()
+    override val deleteScheduledMessageIntent: Subject<Long> = PublishSubject.create()
+    override val copyScheduledMessageIntent: Subject<String> = PublishSubject.create()
     override val speechRecogniserIntent by lazy { binding.speechToTextIcon.clicks() }
     override val shadeIntent by lazy { binding.shadeBackground.clicks() }
     override val recordAudioStartStopRecording: Subject<Boolean> = PublishSubject.create()
@@ -483,7 +488,7 @@ class ComposeActivity : QkThemedActivity(), ComposeView {
 
         binding.toolbar.menu.findItem(R.id.viewScheduledMessages)?.isVisible = !state.editingMode && state.selectedMessages == 0
                 && state.query.isEmpty() && state.hasScheduledMessages
-        binding.toolbar.menu.findItem(R.id.select_all)?.isVisible = !state.editingMode && (messageAdapter.itemCount > 1) && state.selectedMessages != 0
+        binding.toolbar.menu.findItem(R.id.select_all)?.isVisible = !state.editingMode && (messageAdapter.regularItemCount > 1) && state.selectedMessages != 0
         binding.toolbar.menu.findItem(R.id.add)?.isVisible = state.editingMode
         binding.toolbar.menu.findItem(R.id.call)?.isVisible = !state.editingMode && state.selectedMessages == 0
                 && state.query.isEmpty()
@@ -514,6 +519,7 @@ class ComposeActivity : QkThemedActivity(), ComposeView {
 
         binding.messageList.setVisible(!state.editingMode || state.sendAsGroup || state.selectedChips.size == 1)
         messageAdapter.data = state.messages
+        messageAdapter.scheduledMessages = state.scheduledMessages
         messageAdapter.highlight = state.searchSelectionId
 
         currentScheduledMillis = state.scheduled
@@ -829,6 +835,58 @@ class ComposeActivity : QkThemedActivity(), ComposeView {
             .setTitle(R.string.compose_reactions_title)
             .setMessage(reactions.joinToString("\n"))
             .show()
+    }
+
+    override fun showScheduledMessageDialog(id: Long, scheduledDate: Long, body: String) {
+        val dialogBinding = ScheduleSendDialogBinding.inflate(layoutInflater)
+        dialogBinding.title.setText(R.string.scheduled_options_title)
+        dialogBinding.subtitle.text = getString(
+            R.string.message_status_scheduled,
+            dateFormatter.getScheduledTimestamp(scheduledDate)
+        )
+        dialogBinding.pickDateTimeDivider.isVisible = false
+        dialogBinding.pickDateTime.isVisible = false
+
+        val dialog = AlertDialog.Builder(this)
+            .setCancelable(true)
+            .setView(dialogBinding.root)
+            .create()
+
+        val iconTint = if (currentThemeColor != 0) currentThemeColor else colors.theme().theme
+
+        fun addOption(iconRes: Int, labelRes: Int, onClick: () -> Unit) {
+            val itemBinding = ScheduleSendOptionItemBinding.inflate(
+                layoutInflater,
+                dialogBinding.presetsContainer,
+                false
+            )
+            itemBinding.icon.setImageResource(iconRes)
+            itemBinding.icon.setTint(iconTint)
+            itemBinding.label.setText(labelRes)
+            itemBinding.time.isVisible = false
+            itemBinding.root.setOnClickListener {
+                dialog.dismiss()
+                onClick()
+            }
+            dialogBinding.presetsContainer.addView(itemBinding.root)
+        }
+
+        addOption(R.drawable.ic_schedule_send_black_24dp, R.string.scheduled_menu_edit_message) {
+            editScheduledMessageIntent.onNext(id)
+        }
+        addOption(R.drawable.ic_send_black_24dp, R.string.scheduled_menu_send_now) {
+            sendScheduledNowIntent.onNext(id)
+        }
+        if (body.isNotBlank()) {
+            addOption(R.drawable.ic_content_copy_black_24dp, R.string.compose_menu_copy) {
+                copyScheduledMessageIntent.onNext(body)
+            }
+        }
+        addOption(R.drawable.ic_delete_white_24dp, R.string.compose_menu_delete) {
+            deleteScheduledMessageIntent.onNext(id)
+        }
+
+        dialog.show()
     }
 
     override fun onCreateOptionsMenu(menu: Menu?): Boolean {

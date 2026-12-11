@@ -37,10 +37,14 @@ class ScheduledMessageAttachmentAdapter @Inject constructor(
     private val context: Context
 ) : QkAdapter<Uri, QkBindingViewHolder<ScheduledMessageImageListItemBinding>>() {
 
+    var onItemClick: (() -> Unit)? = null
+
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): QkBindingViewHolder<ScheduledMessageImageListItemBinding> =
         QkBindingViewHolder(
             ScheduledMessageImageListItemBinding.inflate(LayoutInflater.from(parent.context), parent, false)
-        )
+        ).apply {
+            binding.root.setOnClickListener { onItemClick?.invoke() }
+        }
 
     override fun onBindViewHolder(holder: QkBindingViewHolder<ScheduledMessageImageListItemBinding>, position: Int) {
         val uri = getItem(position)

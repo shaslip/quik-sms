@@ -3,7 +3,8 @@
     "versionCode": 2243,
     "versionName": "4.3.11",
     "added": [
-      "Long-press Send button to schedule messages with quick presets (Later today, Later tonight, Tomorrow) or custom date and time"
+      "Long-press Send button to schedule messages with quick presets (Later today, Later tonight, Tomorrow) or custom date and time",
+      "Display scheduled messages inline inside conversations with tap options to edit, send now, copy, or delete"
     ]
   },
   {

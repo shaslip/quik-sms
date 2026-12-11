@@ -76,6 +76,11 @@ interface ComposeView : QkView<ComposeState> {
     val clearCurrentMessageIntent: Subject<Boolean>
     val messageLinkAskIntent: Observable<Uri>
     val reactionClickIntent: Subject<Long>
+    val scheduledMessageClickIntent: Observable<Long>
+    val sendScheduledNowIntent: Observable<Long>
+    val editScheduledMessageIntent: Observable<Long>
+    val deleteScheduledMessageIntent: Observable<Long>
+    val copyScheduledMessageIntent: Observable<String>
     val speechRecogniserIntent: Observable<*>
     val shadeIntent: Observable<Unit>
     val recordAudioStartStopRecording: Subject<Boolean>
@@ -112,6 +117,7 @@ interface ComposeView : QkView<ComposeState> {
     fun showDeleteDialog(messages: List<Long>)
     fun showClearCurrentMessageDialog()
     fun showReactionsDialog(reactions: List<String>)
+    fun showScheduledMessageDialog(id: Long, scheduledDate: Long, body: String)
     fun startSpeechRecognition()
     fun focusMessage()
 }

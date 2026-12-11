@@ -68,6 +68,7 @@ class ScheduledMessageRepositoryImpl @Inject constructor() : ScheduledMessageRep
         return Realm.getDefaultInstance()
             .where(ScheduledMessage::class.java)
             .equalTo("conversationId", conversationId)
+            .sort("date")
             .findAllAsync()
     }
 

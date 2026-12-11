@@ -23,6 +23,7 @@ import dev.octoshrimpy.quik.model.Attachment
 import dev.octoshrimpy.quik.model.Conversation
 import dev.octoshrimpy.quik.model.Message
 import dev.octoshrimpy.quik.model.Recipient
+import dev.octoshrimpy.quik.model.ScheduledMessage
 import io.realm.RealmResults
 
 data class ComposeState(
@@ -48,6 +49,7 @@ data class ComposeState(
     val subscription: SubscriptionInfoCompat? = null,
     val canSend: Boolean = false,
     val hasScheduledMessages: Boolean = false,
+    val scheduledMessages: RealmResults<ScheduledMessage>? = null,
     val validRecipientNumbers: Int = 1,
     val recipientCount: Int = 1,
     val audioMsgRecording: Boolean = false,

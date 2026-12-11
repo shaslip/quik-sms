@@ -54,13 +54,16 @@ import dev.octoshrimpy.quik.extensions.isSmil
 import dev.octoshrimpy.quik.extensions.isText
 import dev.octoshrimpy.quik.extensions.isVideo
 import dev.octoshrimpy.quik.extensions.mapNotNull
+import dev.octoshrimpy.quik.extensions.resourceExists
 import dev.octoshrimpy.quik.interactor.ActionDelayedMessage
 import dev.octoshrimpy.quik.interactor.AddScheduledMessage
 import dev.octoshrimpy.quik.interactor.DeleteMessages
+import dev.octoshrimpy.quik.interactor.DeleteScheduledMessages
 import dev.octoshrimpy.quik.interactor.MarkRead
 import dev.octoshrimpy.quik.interactor.SendExistingMessage
 import dev.octoshrimpy.quik.interactor.SaveImage
 import dev.octoshrimpy.quik.interactor.SendNewMessage
+import dev.octoshrimpy.quik.interactor.SendScheduledMessage
 import dev.octoshrimpy.quik.manager.ActiveConversationManager
 import dev.octoshrimpy.quik.manager.PermissionManager
 import dev.octoshrimpy.quik.model.Attachment
@@ -114,6 +117,7 @@ class ComposeViewModel @Inject constructor(
     private val actionDelayedMessage: ActionDelayedMessage,
     private val conversationRepo: ConversationRepository,
     private val deleteMessages: DeleteMessages,
+    private val deleteScheduledMessages: DeleteScheduledMessages,
     private val markRead: MarkRead,
     private val messageDetailsFormatter: MessageDetailsFormatter,
     private val messageRepo: MessageRepository,
@@ -125,6 +129,7 @@ class ComposeViewModel @Inject constructor(
     private val prefs: Preferences,
     private val sendExistingMessage: SendExistingMessage,
     private val sendNewMessage: SendNewMessage,
+    private val sendScheduledMessage: SendScheduledMessage,
     private val subscriptionManager: SubscriptionManagerCompat,
     private val saveImage: SaveImage,
 ) : QkViewModel<ComposeView, ComposeState>(ComposeState(
@@ -301,7 +306,12 @@ class ComposeViewModel @Inject constructor(
             .observeOn(AndroidSchedulers.mainThread())
             .subscribe { liveResults ->
                 val hasAny = liveResults.isNotEmpty()
-                newState { copy(hasScheduledMessages = hasAny) }
+                newState {
+                    copy(
+                        hasScheduledMessages = hasAny,
+                        scheduledMessages = liveResults
+                    )
+                }
             }
 
         // actions
@@ -778,6 +788,85 @@ class ComposeViewModel @Inject constructor(
             .autoDisposable(view.scope())
             .subscribe { reactions -> view.showReactionsDialog(reactions) }
 
+        // Open options dialog when an inline scheduled message is tapped
+        view.scheduledMessageClickIntent
+            .mapNotNull { id ->
+                scheduledMessageRepo.getScheduledMessage(id)?.takeIf { it.isValid }?.let { scheduled ->
+                    Triple(scheduled.id, scheduled.date, scheduled.body)
+                }
+            }
+            .autoDisposable(view.scope())
+            .subscribe { (id, date, body) ->
+                view.showScheduledMessageDialog(id, date, body)
+            }
+
+        // Send an inline scheduled message immediately
+        view.sendScheduledNowIntent
+            .filter { permissionManager.isDefaultSms().also { if (!it) view.requestDefaultSms() } }
+            .filter { permissionManager.hasSendSms().also { if (!it) view.requestSmsPermission() } }
+            .autoDisposable(view.scope())
+            .subscribe { id ->
+                sendScheduledMessage.execute(id)
+            }
+
+        // Delete an inline scheduled message
+        view.deleteScheduledMessageIntent
+            .autoDisposable(view.scope())
+            .subscribe { id ->
+                deleteScheduledMessages.execute(listOf(id))
+            }
+
+        // Copy text from an inline scheduled message
+        view.copyScheduledMessageIntent
+            .autoDisposable(view.scope())
+            .subscribe { body ->
+                ClipboardUtils.copy(context, body)
+                context.makeToast(R.string.toast_copied)
+            }
+
+        // Load an inline scheduled message back into the compose box for editing/rescheduling
+        data class EditableScheduledSnapshot(
+            val body: String,
+            val date: Long,
+            val subId: Int,
+            val attachments: List<Attachment>
+        )
+
+        view.editScheduledMessageIntent
+            .observeOn(Schedulers.io())
+            .mapNotNull { id ->
+                scheduledMessageRepo.getScheduledMessage(id)?.takeIf { it.isValid }?.let { scheduled ->
+                    val snapshot = EditableScheduledSnapshot(
+                        body = scheduled.body,
+                        date = scheduled.date,
+                        subId = scheduled.subId,
+                        attachments = scheduled.attachments
+                            .toList()
+                            .mapNotNull { raw -> tryOrNull { Uri.parse(raw) } }
+                            .filter { uri -> uri.resourceExists(context) }
+                            .map { uri -> Attachment(context, uri) }
+                    )
+                    scheduledMessageRepo.deleteScheduledMessage(id)
+                    snapshot
+                }
+            }
+            .observeOn(AndroidSchedulers.mainThread())
+            .autoDisposable(view.scope())
+            .subscribe { snapshot ->
+                val matchedSub = subscriptionManager.activeSubscriptionInfoList
+                    .firstOrNull { it.subscriptionId == snapshot.subId }
+                view.setDraft(snapshot.body)
+                newState {
+                    copy(
+                        scheduled = if (snapshot.date > System.currentTimeMillis()) snapshot.date else 0L,
+                        attachments = snapshot.attachments,
+                        subscription = matchedSub ?: subscription
+                    )
+                }
+                view.focusMessage()
+                view.showKeyboard()
+            }
+
         // Set the current conversation
         Observables
                 .combineLatest(
@@ -1221,7 +1310,6 @@ class ComposeViewModel @Inject constructor(
                         )
                     ).also {
                         newState { copy(scheduled = 0) }
-                        showScheduledToast = true
                     }
 
                         scheduled = true
