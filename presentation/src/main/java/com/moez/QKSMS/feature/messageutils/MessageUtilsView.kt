@@ -10,7 +10,7 @@ interface MessageUtilsView: QkViewContract<MessageUtilsState> {
     val autoDeleteClickIntent: Observable<Unit>
 
     fun showDeduplicationConfirmationDialog(): Single<Boolean>
-    fun handleDeduplicationResult(resIdString: Int)
+    fun handleDeduplicationResult(message: String)
 
     fun autoDeleteChanged(): Observable<Int>
     fun showAutoDeleteDialog(days: Int)

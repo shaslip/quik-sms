@@ -410,6 +410,10 @@
     <string name="auto_deduplicate_messages_title">Automatically Deduplicate Messages</string>
     <string name="auto_deduplicate_messages_summary">Deduplication will be performed during sync. Please note, this will automatically delete messages, and while the chance of there being a false duplicate is very low, it is still possible.\nPlease exercise caution.</string>
     <string name="deduplicating_messages_finished">Finished deduplicating messages!</string>
+    <plurals name="deduplicating_messages_finished_count">
+        <item quantity="one">Finished! Removed %d duplicate message.</item>
+        <item quantity="other">Finished! Removed %d duplicate messages.</item>
+    </plurals>
     <string name="deduplicating_messages_no_messages">No duplicate messages found.</string>
     <string name="deduplicating_messages_failed">Deduplicating messages failed, please try again</string>
 
@@ -439,9 +443,9 @@
     <string name="theme_apply">Apply</string>
 
     <string name="about_developer">A team of wonderful people from around the world!</string>
-    <string name="about_source" translatable="false">https://github.com/quik-sms/quik</string>
-    <string name="about_changelog" translatable="false">https://github.com/quik-sms/quik/releases</string>
-    <string name="about_contact" translatable="false">quik@octo.sh</string>
+    <string name="about_source" translatable="false">https://github.com/shaslip/quik-sms</string>
+    <string name="about_changelog" translatable="false">https://github.com/shaslip/quik-sms/releases</string>
+    <string name="about_contact" translatable="false">haslipsarah@gmail.com</string>
     <string name="about_license" translatable="false">GNU General Public License v3.0</string>
     <string name="about_copyright" translatable="false">© 2014–2026</string>
 

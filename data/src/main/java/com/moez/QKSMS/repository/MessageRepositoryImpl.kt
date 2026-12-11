@@ -47,6 +47,7 @@ import dev.octoshrimpy.quik.extensions.map
 import dev.octoshrimpy.quik.extensions.resourceExists
 import dev.octoshrimpy.quik.manager.ActiveConversationManager
 import dev.octoshrimpy.quik.manager.KeyManager
+import dev.octoshrimpy.quik.manager.WidgetManagerImpl
 import dev.octoshrimpy.quik.mapper.CursorToMessage
 import dev.octoshrimpy.quik.mapper.CursorToPart
 import dev.octoshrimpy.quik.model.Attachment
@@ -96,6 +97,65 @@ open class MessageRepositoryImpl @Inject constructor(
 
     companion object {
         const val TELEPHONY_UPDATE_CHUNK_SIZE = 200
+        const val DUPLICATE_TIMESTAMP_TOLERANCE_MS = 2_000L
+
+        data class SmsDedupCandidate(
+            val id: Long,
+            val threadId: Long,
+            val address: String,
+            val boxId: Int,
+            val body: String,
+            val date: Long,
+            val dateSent: Long
+        )
+
+        fun areTimestampsDuplicate(
+            dateA: Long,
+            dateSentA: Long,
+            dateB: Long,
+            dateSentB: Long
+        ): Boolean {
+            if (dateSentA > 0L && dateSentB > 0L &&
+                kotlin.math.abs(dateSentA - dateSentB) <= DUPLICATE_TIMESTAMP_TOLERANCE_MS
+            ) {
+                return true
+            }
+            if (dateA > 0L && dateB > 0L &&
+                kotlin.math.abs(dateA - dateB) <= DUPLICATE_TIMESTAMP_TOLERANCE_MS
+            ) {
+                return true
+            }
+            return dateA == 0L && dateB == 0L && dateSentA == 0L && dateSentB == 0L
+        }
+
+        fun findDuplicateSmsIds(candidates: List<SmsDedupCandidate>): Pair<List<Long>, Set<Long>> {
+            data class SmsBucketKey(val address: String, val boxId: Int, val body: String)
+
+            val keptByBucket = HashMap<SmsBucketKey, MutableList<Pair<Long, Long>>>()
+            val duplicateIds = ArrayList<Long>()
+            val affectedThreadIds = HashSet<Long>()
+
+            for (candidate in candidates) {
+                val key = SmsBucketKey(candidate.address.trim(), candidate.boxId, candidate.body)
+                val keptTimestamps = keptByBucket.getOrPut(key) { ArrayList(2) }
+                val isDuplicate = keptTimestamps.any { (keptDate, keptDateSent) ->
+                    areTimestampsDuplicate(
+                        keptDate,
+                        keptDateSent,
+                        candidate.date,
+                        candidate.dateSent
+                    )
+                }
+                if (isDuplicate) {
+                    duplicateIds.add(candidate.id)
+                    affectedThreadIds.add(candidate.threadId)
+                } else {
+                    keptTimestamps.add(Pair(candidate.date, candidate.dateSent))
+                }
+            }
+
+            return Pair(duplicateIds, affectedThreadIds)
+        }
     }
 
     private fun getMessagesBase(threadId: Long, query: String) =
@@ -1030,13 +1090,15 @@ open class MessageRepositoryImpl @Inject constructor(
 
     override fun deduplicateMessages(): Flowable<MessageRepository.DeduplicationResult> =
         Flowable.fromCallable {
-            val duplicateIds = findDuplicateMessages()
+            val (duplicateIds, affectedThreadIds) = findDuplicateMessages()
             if (duplicateIds.isEmpty()) {
                 MessageRepository.DeduplicationResult.NoDuplicates
             } else {
                 deduplicationProgress.onNext(MessageRepository.DeduplicationProgress.Running(0, 0, true))
                 deleteMessages(duplicateIds)
-                MessageRepository.DeduplicationResult.Success
+                refreshConversationLastMessages(affectedThreadIds)
+                WidgetManagerImpl.sendDatasetChanged(context)
+                MessageRepository.DeduplicationResult.Success(duplicateIds.size)
             }
         }
         .onErrorReturn { MessageRepository.DeduplicationResult.Failure(it) }
@@ -1044,44 +1106,70 @@ open class MessageRepositoryImpl @Inject constructor(
             deduplicationProgress.onNext(MessageRepository.DeduplicationProgress.Idle)
         }
 
-    private fun findDuplicateMessages(): List<Long> {
-        val seenSignatures = HashSet<String>()
-        val duplicateIds = ArrayList<Long>()
+    private fun refreshConversationLastMessages(threadIds: Set<Long>) {
+        if (threadIds.isEmpty()) return
 
         Realm.getDefaultInstance().use { realm ->
-            val allMessages = realm.where(Message::class.java)
-                .sort("id", Sort.ASCENDING)
+            realm.refresh()
+            val conversations = realm.where(Conversation::class.java)
+                .anyOf("id", threadIds.toLongArray())
                 .findAll()
 
-            val max = allMessages.size
-            var progress = 0
+            val latestByConversation = conversations.map { conversation ->
+                Pair(
+                    conversation,
+                    realm.where(Message::class.java)
+                        .equalTo("threadId", conversation.id)
+                        .sort("date", Sort.DESCENDING)
+                        .findFirst()
+                )
+            }
 
-            allMessages.forEach { message ->
-                ++progress
-                tryOrNull {
-                    if (progress % 100 == 0 || progress == max) {
-                        deduplicationProgress.onNext(
-                            MessageRepository.DeduplicationProgress.Running(max, progress, false)
-                        )
-                    }
-                    val signature = messageHash(message)
-                    if (!seenSignatures.add(signature)) {
-                        duplicateIds.add(message.id)
-                    }
+            realm.executeTransaction {
+                latestByConversation.forEach { (conversation, latestMessage) ->
+                    conversation.lastMessage = latestMessage
                 }
             }
         }
-        return duplicateIds
     }
 
-    private fun messageHash(message: Message): String {
-        val signatureString= buildString {
-            append(message.address).append('|')
-            append(message.dateSent).append('|')
-            append(message.boxId).append('|')
-            append(message.body).append('|')
-            append(message.attachmentTypeString)
+    private fun findDuplicateMessages(): Pair<List<Long>, Set<Long>> {
+        val smsCandidates = ArrayList<SmsDedupCandidate>()
+
+        Realm.getDefaultInstance().use { realm ->
+            realm.refresh()
+            val allSmsMessages = realm.where(Message::class.java)
+                .equalTo("type", TYPE_SMS)
+                .sort(
+                    arrayOf("contentId", "id"),
+                    arrayOf(Sort.ASCENDING, Sort.ASCENDING)
+                )
+                .findAll()
+
+            val max = allSmsMessages.size
+            var progress = 0
+
+            allSmsMessages.forEach { message ->
+                ++progress
+                if (progress % 100 == 0 || progress == max) {
+                    deduplicationProgress.onNext(
+                        MessageRepository.DeduplicationProgress.Running(max, progress, false)
+                    )
+                }
+                smsCandidates.add(
+                    SmsDedupCandidate(
+                        id = message.id,
+                        threadId = message.threadId,
+                        address = message.address,
+                        boxId = message.boxId,
+                        body = message.body,
+                        date = message.date,
+                        dateSent = message.dateSent
+                    )
+                )
+            }
         }
-        return sha256(signatureString)
+
+        return findDuplicateSmsIds(smsCandidates)
     }
 }

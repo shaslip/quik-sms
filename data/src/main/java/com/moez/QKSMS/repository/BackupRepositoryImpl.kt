@@ -211,6 +211,37 @@ class BackupRepositoryImpl @Inject constructor(
         val messageCount = backup?.messages?.size ?: 0
         var errorCount = 0
 
+        // Pre-load existing OS SMS signatures so restoring a backup is idempotent and never duplicates messages
+        data class ExistingSmsKey(val address: String, val type: Int, val body: String)
+        val existingSms = HashMap<ExistingSmsKey, MutableList<Pair<Long, Long>>>()
+        try {
+            context.contentResolver.query(
+                Telephony.Sms.CONTENT_URI,
+                arrayOf(
+                    Telephony.Sms.ADDRESS,
+                    Telephony.Sms.TYPE,
+                    Telephony.Sms.DATE,
+                    Telephony.Sms.DATE_SENT,
+                    Telephony.Sms.BODY
+                ),
+                null,
+                null,
+                null
+            )?.use { cursor ->
+                while (cursor.moveToNext()) {
+                    val addr = (cursor.getString(0) ?: "").trim()
+                    val type = cursor.getInt(1)
+                    val date = cursor.getLong(2)
+                    val dateSent = cursor.getLong(3)
+                    val body = cursor.getString(4) ?: ""
+                    existingSms.getOrPut(ExistingSmsKey(addr, type, body)) { ArrayList(2) }
+                        .add(Pair(date, dateSent))
+                }
+            }
+        } catch (e: Exception) {
+            Timber.w(e, "Failed to query existing SMS messages prior to restore")
+        }
+
         backup?.messages?.forEachIndexed { index, message ->
             if (stopFlag) {
                 stopFlag = false
@@ -222,6 +253,20 @@ class BackupRepositoryImpl @Inject constructor(
             restoreProgress.onNext(BackupRepository.Progress.Running(messageCount, index))
 
             try {
+                val key = ExistingSmsKey(message.address.trim(), message.type, message.body)
+                val timestamps = existingSms.getOrPut(key) { ArrayList(2) }
+                val alreadyExists = timestamps.any { (existingDate, existingDateSent) ->
+                    MessageRepositoryImpl.areTimestampsDuplicate(
+                        existingDate,
+                        existingDateSent,
+                        message.date,
+                        message.dateSent
+                    )
+                }
+                if (alreadyExists) {
+                    return@forEachIndexed
+                }
+
                 val values = contentValuesOf(
                         Telephony.Sms.TYPE to message.type,
                         Telephony.Sms.ADDRESS to message.address,
@@ -241,6 +286,7 @@ class BackupRepositoryImpl @Inject constructor(
                 }
 
                 context.contentResolver.insert(Telephony.Sms.CONTENT_URI, values)
+                timestamps.add(Pair(message.date, message.dateSent))
             } catch (e: Exception) {
                 Timber.w(e)
                 errorCount++

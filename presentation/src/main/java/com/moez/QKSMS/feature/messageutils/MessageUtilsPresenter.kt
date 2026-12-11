@@ -52,15 +52,24 @@ class MessageUtilsPresenter @Inject constructor(
                     .subscribe { result ->
                         when (result) {
                             is MessageRepository.DeduplicationResult.Success -> {
-                                view.handleDeduplicationResult(R.string.deduplicating_messages_finished)
+                                val msg = context.resources.getQuantityString(
+                                    R.plurals.deduplicating_messages_finished_count,
+                                    result.removedCount,
+                                    result.removedCount
+                                )
+                                view.handleDeduplicationResult(msg)
                             }
 
                             is MessageRepository.DeduplicationResult.NoDuplicates -> {
-                                view.handleDeduplicationResult(R.string.deduplicating_messages_no_messages)
+                                view.handleDeduplicationResult(
+                                    context.getString(R.string.deduplicating_messages_no_messages)
+                                )
                             }
 
                             is MessageRepository.DeduplicationResult.Failure -> {
-                                view.handleDeduplicationResult(R.string.deduplicating_messages_failed)
+                                view.handleDeduplicationResult(
+                                    context.getString(R.string.deduplicating_messages_failed)
+                                )
                                 Timber.e("Error while deduplicating messages: ${result.error}")
                             }
                         }

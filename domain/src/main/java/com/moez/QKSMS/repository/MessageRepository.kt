@@ -33,7 +33,7 @@ interface MessageRepository {
     }
 
     sealed class DeduplicationResult {
-        object Success : DeduplicationResult()
+        data class Success(val removedCount: Int = 0) : DeduplicationResult()
         object NoDuplicates : DeduplicationResult()
         data class Failure(val error: Throwable) : DeduplicationResult()
     }

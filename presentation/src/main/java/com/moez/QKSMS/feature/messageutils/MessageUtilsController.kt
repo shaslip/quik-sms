@@ -103,9 +103,9 @@ class MessageUtilsController : QkController<MessageUtilsControllerBinding, Messa
             .show()
     }
 
-    override fun handleDeduplicationResult(resIdString: Int) {
+    override fun handleDeduplicationResult(message: String) {
         binding.deduplicationProgressText.isVisible = true
-        binding.deduplicationProgressText.setText(resIdString)
+        binding.deduplicationProgressText.text = message
     }
 
     override fun autoDeleteChanged(): Observable<Int> = autoDeleteSubject
