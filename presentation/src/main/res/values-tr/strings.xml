@@ -69,10 +69,6 @@
     <string name="drawer_settings">Ayarlar</string>
     <string name="drawer_help">Yardım &amp; Geri bildirim</string>
     <string name="drawer_invite">Arkadaşlarınızı davet edin</string>
-    <string name="rate_title">QUIK tadını çıkarıyor musun?</string>
-    <string name="rate_summary">Biraz sevgi paylaş ve Google Playden bizi oyla!</string>
-    <string name="rate_okay">TAMAM!</string>
-    <string name="rate_dismiss">GÖREVDEN</string>
     <string name="dialog_delete_title">Sil</string>
     <plurals name="dialog_delete_message">
         <item quantity="one">Sohbeti silmek istediğinizden emin misiniz?</item>

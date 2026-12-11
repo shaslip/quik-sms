@@ -69,10 +69,6 @@
     <string name="drawer_settings">Instellingen</string>
     <string name="drawer_help">Help &amp; feedback</string>
     <string name="drawer_invite">Vrienden uitnodigen</string>
-    <string name="rate_title">Aan het genieten van QUIK?</string>
-    <string name="rate_summary">Deel je liefde voor QUIK door een beoordeling op Google Play te plaatsen!</string>
-    <string name="rate_okay">Oke!</string>
-    <string name="rate_dismiss">Sluiten</string>
     <string name="dialog_delete_title">Verwijderen</string>
     <plurals name="dialog_delete_message">
         <item quantity="one">Wil je deze conversatie verwijderen?</item>

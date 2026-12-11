@@ -97,11 +97,6 @@
     <string name="drawer_help">Help &amp; feedback</string>
     <string name="drawer_invite">Invite friends</string>
 
-    <string name="rate_title">Enjoying QUIK?</string>
-    <string name="rate_summary">Share some love and leave us a Star on GitHub!</string>
-    <string name="rate_okay">OKAY!</string>
-    <string name="rate_dismiss">DISMISS</string>
-
     <string name="dialog_delete_title">Delete</string>
     <plurals name="dialog_delete_message">
         <item quantity="one">Are you sure you would like to delete this conversation?</item>

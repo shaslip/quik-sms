@@ -109,8 +109,6 @@ class MainActivity : QkThemedActivity(), MainView {
         )
     }
     override val optionsItemIntent: Subject<Int> = PublishSubject.create()
-    override val dismissRatingIntent by lazy { binding.drawer.rateDismiss.clicks() }
-    override val rateIntent by lazy { binding.drawer.rateOkay.clicks() }
     override val conversationsSelectedIntent by lazy { conversationsAdapter.selectionChanges }
     override val confirmDeleteIntent: Subject<List<Long>> = PublishSubject.create()
     override val renameConversationIntent: Subject<String> = PublishSubject.create()
@@ -196,7 +194,6 @@ class MainActivity : QkThemedActivity(), MainView {
                     ColorStateList.valueOf(theme.theme)
                 syncingBinding.syncingProgress.indeterminateTintList =
                     ColorStateList.valueOf(theme.theme)
-                binding.drawer.rateIcon.setTint(theme.theme)
                 binding.compose.setBackgroundTint(theme.theme)
                 binding.blockedBannerView.setTextColor(theme.theme)
 
@@ -267,8 +264,6 @@ class MainActivity : QkThemedActivity(), MainView {
             findItem(R.id.block)?.isVisible = selectedConversations != 0
             findItem(R.id.rename)?.isVisible = selectedConversations == 1
         }
-
-        binding.drawer.rateLayout.setVisible(state.showRating)
 
         binding.blockedBanner.isVisible = state.unreadBlockedCount > 0
         if (state.unreadBlockedCount > 0) {

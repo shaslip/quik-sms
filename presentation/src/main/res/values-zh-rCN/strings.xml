@@ -69,10 +69,6 @@
     <string name="drawer_settings">设置</string>
     <string name="drawer_help">帮助及反馈</string>
     <string name="drawer_invite">邀请朋友</string>
-    <string name="rate_title">喜欢 QUIK？</string>
-    <string name="rate_summary">如果喜欢，请在 GitHub 上为我们点个星！</string>
-    <string name="rate_okay">好的！</string>
-    <string name="rate_dismiss">放弃</string>
     <string name="dialog_delete_title">删除</string>
     <plurals name="dialog_delete_message">
         <item quantity="other">你确定要删除这 %d 段对话吗？</item>

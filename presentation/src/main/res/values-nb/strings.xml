@@ -69,10 +69,6 @@
     <string name="drawer_settings">Innstillinger</string>
     <string name="drawer_help">Hjelp og tilbakemelding</string>
     <string name="drawer_invite">Inviter venner</string>
-    <string name="rate_title">Liker du QUIK?</string>
-    <string name="rate_summary">Del litt kjærlighet og vurder oss på Google Play!</string>
-    <string name="rate_okay">Ok!</string>
-    <string name="rate_dismiss">Avvis</string>
     <string name="dialog_delete_title">Slett</string>
     <plurals name="dialog_delete_message">
         <item quantity="one">Er du sikker på at du vil slette samtalen?</item>

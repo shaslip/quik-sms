@@ -69,10 +69,6 @@
     <string name="drawer_settings">הגדרות</string>
     <string name="drawer_help">עזרה ומשוב</string>
     <string name="drawer_invite">הזמנת חברים</string>
-    <string name="rate_title">QUIK נושא חן בעיניך?</string>
-    <string name="rate_summary">נשמח לקבל ממך דירוג ב־Google Play!</string>
-    <string name="rate_okay">כמובן!</string>
-    <string name="rate_dismiss">התעלמות</string>
     <string name="dialog_delete_title">מחק</string>
     <plurals name="dialog_delete_message">
         <item quantity="one">אתה בטוח שברצונך למחוק ההתכתבות זאת?</item>

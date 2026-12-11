@@ -69,10 +69,6 @@
     <string name="drawer_settings">Подешавања</string>
     <string name="drawer_help">Помоћ и повратне информације</string>
     <string name="drawer_invite">Позови пријатеље</string>
-    <string name="rate_title">Да ли уживаш уз QUIK?</string>
-    <string name="rate_summary">Покажи мало љубави и оцени нас на Google Play!</string>
-    <string name="rate_okay">ВАЖИ!</string>
-    <string name="rate_dismiss">ОТКАЖИ</string>
     <string name="dialog_delete_title">Обриши</string>
     <plurals name="dialog_delete_message">
         <item quantity="one">Да ли стварно желите избришете овај разговор?</item>

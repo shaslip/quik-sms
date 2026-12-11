@@ -69,10 +69,6 @@
     <string name="drawer_settings">Einstellungen</string>
     <string name="drawer_help">Hilfe &amp; Rückmeldung</string>
     <string name="drawer_invite">Freunde einladen</string>
-    <string name="rate_title">Gefällt dir QUIK?</string>
-    <string name="rate_summary">Teile etwas von deiner Liebe und gib uns einen Stern auf GitHub!</string>
-    <string name="rate_okay">OKAY!</string>
-    <string name="rate_dismiss">VERWERFEN</string>
     <string name="dialog_delete_title">Löschen</string>
     <plurals name="dialog_delete_message">
         <item quantity="one">Bist du sicher, dass du diese Unterhaltung löschen möchtest?</item>

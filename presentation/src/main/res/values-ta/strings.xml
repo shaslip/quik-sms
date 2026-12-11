@@ -69,10 +69,6 @@
     <string name="drawer_settings">அமைப்புகள்</string>
     <string name="drawer_help">உதவி &amp; மீள்கருத்து</string>
     <string name="drawer_invite">நண்பர்களை அழைப்பிடு</string>
-    <string name="rate_title">QUIKஐ அனுபவித்து மகிழ்கிறீரா?</string>
-    <string name="rate_summary">Google Play இல் சில அன்பைப் பகிர்ந்துகொண்டு எங்களை மதிப்பிடுக!</string>
-    <string name="rate_okay">சரி</string>
-    <string name="rate_dismiss">நிராகரி</string>
     <string name="dialog_delete_title">நீக்கு</string>
     <plurals name="dialog_delete_message">
         <item quantity="one">இவ்வுரையாடலை அழிக்க உறுதியாக விரும்புகிறீரா?</item>

@@ -65,10 +65,6 @@
     <string name="drawer_settings">Настройки</string>
     <string name="drawer_help">Помощ и обратна връзка</string>
     <string name="drawer_invite">Поканете приятели</string>
-    <string name="rate_title">Харесвате ли QUIK?</string>
-    <string name="rate_summary">Споделете любовта си и ни оставете звезда в Гитхъб!</string>
-    <string name="rate_okay">Добре!</string>
-    <string name="rate_dismiss">Затваряне</string>
     <string name="dialog_delete_title">Премахване</string>
     <string name="compose_menu_delete">Премахване</string>
     <string name="qkreply_menu_delete">Премахване</string>

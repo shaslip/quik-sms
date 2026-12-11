@@ -69,10 +69,6 @@
     <string name="drawer_settings">Ρυθμίσεις</string>
     <string name="drawer_help">Βοήθεια &amp; αποστολή σχολίων</string>
     <string name="drawer_invite">Πρόσκληση φίλων</string>
-    <string name="rate_title">Σας αρέσει το QUIK;</string>
-    <string name="rate_summary">Δείξτε μας την αγάπη σας και βαθμολογήστε μας στο Google Play!</string>
-    <string name="rate_okay">ΕΝΤΑΞΕΙ!</string>
-    <string name="rate_dismiss">ΠΑΡΑΛΕΙΨΗ</string>
     <string name="dialog_delete_title">Διαγραφή</string>
     <plurals name="dialog_delete_message">
         <item quantity="one">Σίγουρα επιθυμείτε να διαγράψετε αυτή τη συζήτηση;</item>

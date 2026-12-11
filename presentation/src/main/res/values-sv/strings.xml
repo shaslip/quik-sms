@@ -69,10 +69,6 @@
     <string name="drawer_settings">Inställningar</string>
     <string name="drawer_help">Hjälp &amp; återgivning</string>
     <string name="drawer_invite">Bjud in vänner</string>
-    <string name="rate_title">Tycker du om QUIK?</string>
-    <string name="rate_summary">Dela lite kärlek och betygsätt oss på Google Play!</string>
-    <string name="rate_okay">OKEJ!</string>
-    <string name="rate_dismiss">AVFÄRDA</string>
     <string name="dialog_delete_title">Radera</string>
     <plurals name="dialog_delete_message">
         <item quantity="one">Är du säker på att du vill ta bort den här konversationen?</item>

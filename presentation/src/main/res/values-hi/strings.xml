@@ -69,10 +69,6 @@
     <string name="drawer_settings">सेटिंग्स</string>
     <string name="drawer_help">मदद और प्रतिक्रिया</string>
     <string name="drawer_invite">मित्रों को आमंत्रित करें</string>
-    <string name="rate_title">QUIK का आनंद ले रहे?</string>
-    <string name="rate_summary">कुछ प्यार साझा करें और गूगल प्ले पर हमें मूल्यांकन करें</string>
-    <string name="rate_okay">ठीक!</string>
-    <string name="rate_dismiss">खारिज</string>
     <string name="dialog_delete_title">हटाएँ</string>
     <plurals name="dialog_delete_message">
         <item quantity="one">क्या आप वाकई इस वार्तालाप को हटाना चाहते हैं?</item>

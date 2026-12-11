@@ -69,10 +69,6 @@
     <string name="drawer_settings">설정</string>
     <string name="drawer_help">도움말 &amp; 피드백</string>
     <string name="drawer_invite">친구 초대하기</string>
-    <string name="rate_title">QUIK 앱을 잘 사용하고 계신가요?</string>
-    <string name="rate_summary">Google Play 스토어에 리뷰를 남겨주세요!</string>
-    <string name="rate_okay">좋아요!</string>
-    <string name="rate_dismiss">안할래요</string>
     <string name="dialog_delete_title">삭제</string>
     <plurals name="dialog_delete_message">
         <item quantity="other">정말 %d 개의 대화를 삭제할까요?</item>

@@ -69,10 +69,6 @@
     <string name="drawer_settings">設定</string>
     <string name="drawer_help">幫助與反饋</string>
     <string name="drawer_invite">邀請朋友</string>
-    <string name="rate_title">喜歡 QUIK？</string>
-    <string name="rate_summary">在 Google Play 分享您的感受，並給我們評分！</string>
-    <string name="rate_okay">好！</string>
-    <string name="rate_dismiss">放棄</string>
     <string name="dialog_delete_title">刪除</string>
     <plurals name="dialog_delete_message">
         <item quantity="other">您確定要刪除這 %d 段對話嗎？</item>

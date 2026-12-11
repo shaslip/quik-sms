@@ -69,10 +69,6 @@
     <string name="drawer_settings">پیکربندی</string>
     <string name="drawer_help">کمک و بازخورد</string>
     <string name="drawer_invite">نِوِستن دوستان</string>
-    <string name="rate_title">از QUIK خرسند‌ید؟</string>
-    <string name="rate_summary">مهرورزی نمایید اود برایمان در گیت‌هاب ستاره‌ای بگذارید!</string>
-    <string name="rate_okay">باشد!</string>
-    <string name="rate_dismiss">رد کردن</string>
     <string name="dialog_delete_title">حذف کردن</string>
     <plurals name="dialog_delete_message">
         <item quantity="one">آیا مطمعا هستید که می خواهید این گفتگو را حذف کنید؟</item>

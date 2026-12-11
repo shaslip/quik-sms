@@ -77,10 +77,6 @@
     <string name="drawer_settings">Setări</string>
     <string name="drawer_help">Ajutor și feedback</string>
     <string name="drawer_invite">Invită prieteni</string>
-    <string name="rate_title">Îți place QUIK?</string>
-    <string name="rate_summary">Împărtășește-ne niște dragoste și dă-ne o notă pe Google Play!</string>
-    <string name="rate_okay">BINE!</string>
-    <string name="rate_dismiss">RESPINGE</string>
     <string name="dialog_delete_title">Șterge</string>
     <plurals name="dialog_delete_message">
         <item quantity="one">Ești sigur că vrei să ștergi această conversație?</item>

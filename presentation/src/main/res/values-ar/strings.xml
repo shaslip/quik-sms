@@ -69,10 +69,6 @@
     <string name="drawer_settings">الإعدادات</string>
     <string name="drawer_help">المساعدة والتواصل مع المبرمج</string>
     <string name="drawer_invite">دعوة الأصدقاء</string>
-    <string name="rate_title">هل QUIK ممتع ؟</string>
-    <string name="rate_summary">أظهر محبتك وقيّمنا على متجر Google Play!</string>
-    <string name="rate_okay">حسناً!</string>
-    <string name="rate_dismiss">استبعاد</string>
     <string name="dialog_delete_title">حذف</string>
     <plurals name="dialog_delete_message">
         <item quantity="zero">هل أنت متأكد من رغبتك حذف %d محادثة؟</item>

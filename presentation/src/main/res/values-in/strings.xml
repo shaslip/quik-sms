@@ -69,10 +69,6 @@
     <string name="drawer_settings">Setelan</string>
     <string name="drawer_help">Bantuan &amp; umpanbalik</string>
     <string name="drawer_invite">Undang teman</string>
-    <string name="rate_title">Menikmati QUIK?</string>
-    <string name="rate_summary">Share some love and rate us on Google Play!</string>
-    <string name="rate_okay">OKE!</string>
-    <string name="rate_dismiss">ABAIKAN</string>
     <string name="dialog_delete_title">Hapus</string>
     <plurals name="dialog_delete_message">
         <item quantity="other">Apakah anda yakin ingin menghapus percakapan ini?</item>

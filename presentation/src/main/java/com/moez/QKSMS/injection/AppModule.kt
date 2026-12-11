@@ -50,7 +50,6 @@ import dev.octoshrimpy.quik.manager.KeyManagerImpl
 import dev.octoshrimpy.quik.manager.NotificationManager
 import dev.octoshrimpy.quik.manager.PermissionManager
 import dev.octoshrimpy.quik.manager.PermissionManagerImpl
-import dev.octoshrimpy.quik.manager.RatingManager
 import dev.octoshrimpy.quik.manager.ReferralManager
 import dev.octoshrimpy.quik.manager.ReferralManagerImpl
 import dev.octoshrimpy.quik.manager.ShortcutManager
@@ -70,7 +69,6 @@ import dev.octoshrimpy.quik.mapper.CursorToPart
 import dev.octoshrimpy.quik.mapper.CursorToPartImpl
 import dev.octoshrimpy.quik.mapper.CursorToRecipient
 import dev.octoshrimpy.quik.mapper.CursorToRecipientImpl
-import dev.octoshrimpy.quik.mapper.RatingManagerImpl
 import dev.octoshrimpy.quik.repository.BackupRepository
 import dev.octoshrimpy.quik.repository.BackupRepositoryImpl
 import dev.octoshrimpy.quik.repository.BlockingRepository
@@ -155,9 +153,6 @@ class AppModule(private var application: Application) {
 
     @Provides
     fun providePermissionsManager(manager: PermissionManagerImpl): PermissionManager = manager
-
-    @Provides
-    fun provideRatingManager(manager: RatingManagerImpl): RatingManager = manager
 
     @Provides
     fun provideShortcutManager(manager: ShortcutManagerImpl): ShortcutManager = manager

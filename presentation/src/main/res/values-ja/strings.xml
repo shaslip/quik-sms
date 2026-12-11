@@ -69,10 +69,6 @@
     <string name="drawer_settings">設定</string>
     <string name="drawer_help">ヘルプとフィードバック</string>
     <string name="drawer_invite">友達を招待</string>
-    <string name="rate_title">QUIK をお楽みいただいていますか？</string>
-    <string name="rate_summary">Google Play で愛を共有して私たちを評価してください！</string>
-    <string name="rate_okay">OK！</string>
-    <string name="rate_dismiss">非表示</string>
     <string name="dialog_delete_title">削除</string>
     <plurals name="dialog_delete_message">
         <item quantity="other">本当に %d 件の会話を削除しますか？</item>

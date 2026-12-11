@@ -20,7 +20,6 @@ package dev.octoshrimpy.quik.common
 
 import android.app.Activity
 import android.app.role.RoleManager
-import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -61,20 +60,6 @@ class ExternalNavigator @Inject constructor(
     }
 
     fun showDonation() = openExternalActivity("https://github.com/shaslip/quik-sms")
-
-    fun showRating() {
-        val intent = Intent(Intent.ACTION_VIEW, "https://github.com/shaslip/quik-sms".toUri())
-            .addFlags(Intent.FLAG_ACTIVITY_NO_HISTORY
-                    or Intent.FLAG_ACTIVITY_NEW_DOCUMENT
-                    or Intent.FLAG_ACTIVITY_MULTIPLE_TASK)
-
-        try {
-            startActivityExternal(intent)
-        } catch (_: ActivityNotFoundException) {
-            val url = "https://github.com/shaslip/quik-sms"
-            startActivityExternal(Intent(Intent.ACTION_VIEW, url.toUri()))
-        }
-    }
 
     fun openAppStoreForCallBlocker() =
         openExternalActivity(

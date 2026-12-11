@@ -69,10 +69,6 @@
     <string name="drawer_settings">Settings</string>
     <string name="drawer_help">magbigay ng Feedback</string>
     <string name="drawer_invite">Maganyaya ng mga kaibigan</string>
-    <string name="rate_title">Natutuwa sa QUIK?</string>
-    <string name="rate_summary">Ibahagi ang pag-ibig at i-rate kami sa Google Play!</string>
-    <string name="rate_okay">OKAY!</string>
-    <string name="rate_dismiss">DISMISS</string>
     <string name="dialog_delete_title">Tanggalin</string>
     <plurals name="dialog_delete_message">
         <item quantity="one">Sigurado ka bang gusto mong burahin ang pag-uusap na ito?</item>

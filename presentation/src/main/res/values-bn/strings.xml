@@ -69,10 +69,6 @@
     <string name="drawer_settings">সেটিংস</string>
     <string name="drawer_help">সাহায্য &amp; প্রতিক্রিয়া</string>
     <string name="drawer_invite">বন্ধুদের আমন্ত্রণ জানাও</string>
-    <string name="rate_title">QUIK উপভোগ করছো?</string>
-    <string name="rate_summary">আমাদের প্রতি ভালবাসে দেখাতে Google Play-এ আমাদের মূল্যায়ন করো!</string>
-    <string name="rate_okay">ঠিক আছে!</string>
-    <string name="rate_dismiss">বাতিল করো</string>
     <string name="dialog_delete_title">মুছে ফেলো</string>
     <plurals name="dialog_delete_message">
         <item quantity="one">তুমি কি নিশ্চিত যে এই আলাপটি তুমি মুছে ফেলতে চাও?</item>

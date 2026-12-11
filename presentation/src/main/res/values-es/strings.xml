@@ -69,10 +69,6 @@
     <string name="drawer_settings">Ajustes</string>
     <string name="drawer_help">Ayuda &amp; comentarios</string>
     <string name="drawer_invite">Invitar amigos</string>
-    <string name="rate_title">¿Te diviertes con QUIK?</string>
-    <string name="rate_summary">Comparte un poco de amor y puntúanos en Google Play!</string>
-    <string name="rate_okay">DE ACUERDO</string>
-    <string name="rate_dismiss">DESESTIMAR</string>
     <string name="dialog_delete_title">Eliminar</string>
     <plurals name="dialog_delete_message">
         <item quantity="one">¿Está seguro de que desea eliminar la conversación?</item>

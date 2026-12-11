@@ -69,10 +69,6 @@
     <string name="drawer_settings">Налаштування</string>
     <string name="drawer_help">Допомога та зворотній зв\'язок</string>
     <string name="drawer_invite">Запросити друзів</string>
-    <string name="rate_title">Подобається QUIK?</string>
-    <string name="rate_summary">Поділись любов\'ю та оціни нас на Google Play!</string>
-    <string name="rate_okay">Гаразд!</string>
-    <string name="rate_dismiss">ВІДХИЛИТИ</string>
     <string name="dialog_delete_title">Видалити</string>
     <plurals name="dialog_delete_message">
         <item quantity="one">Ви впевнені, що хочете видалити цю бесіду?</item>

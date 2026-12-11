@@ -69,10 +69,6 @@
     <string name="drawer_settings">Beállítások</string>
     <string name="drawer_help">Súgó és visszajelzés</string>
     <string name="drawer_invite">Barátok meghívása</string>
-    <string name="rate_title">Tetszik a QUIK?</string>
-    <string name="rate_summary">Mutassa ki támogatását, és hagyjon nekünk egy csillagot a GitHubon!</string>
-    <string name="rate_okay">OK!</string>
-    <string name="rate_dismiss">MELLŐZÉS</string>
     <string name="dialog_delete_title">Törlés</string>
     <plurals name="dialog_delete_message">
         <item quantity="one">Biztosan törölni szeretné ezt a beszélgetést?</item>

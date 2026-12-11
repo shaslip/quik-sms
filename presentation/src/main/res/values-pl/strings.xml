@@ -77,10 +77,6 @@
     <string name="drawer_settings">Ustawienia</string>
     <string name="drawer_help">Pomoc i opinie</string>
     <string name="drawer_invite">Poleć znajomym</string>
-    <string name="rate_title">Lubisz QUIK?</string>
-    <string name="rate_summary">Podziel się miłością i oceń nas w Sklepie Google Play!</string>
-    <string name="rate_okay">W PORZĄDKU!</string>
-    <string name="rate_dismiss">ODMAWIAM</string>
     <string name="dialog_delete_title">Usuń</string>
     <plurals name="dialog_delete_message">
         <item quantity="one">Czy na pewno chcesz usunąć tę rozmowę?</item>

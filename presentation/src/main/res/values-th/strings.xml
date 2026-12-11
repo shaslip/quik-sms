@@ -69,10 +69,6 @@
     <string name="drawer_settings">การตั้งค่า</string>
     <string name="drawer_help">ช่วยเหลือ &amp; ข้อคิดเห็น</string>
     <string name="drawer_invite">เชิญเพื่อน</string>
-    <string name="rate_title">ชอบ QUIK ไหม?</string>
-    <string name="rate_summary">แชร์และให้คะแนนเราบน Google Play!</string>
-    <string name="rate_okay">ตกลง!</string>
-    <string name="rate_dismiss">ยกเลิก</string>
     <string name="dialog_delete_title">ลบ</string>
     <plurals name="dialog_delete_message">
         <item quantity="other">คุณแน่ใจหรือว่า คุณต้องการลบการสนทนาทั้งหมด</item>

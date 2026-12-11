@@ -69,10 +69,6 @@
     <string name="drawer_settings">Cài đặt</string>
     <string name="drawer_help">Giúp đỡ và phản hồi</string>
     <string name="drawer_invite">Giới thiệu đến bạn bè</string>
-    <string name="rate_title">Bạn có thích QUIK không?</string>
-    <string name="rate_summary">Chia sẻ và vote chúng tôi trên Google Play!</string>
-    <string name="rate_okay">Đồng ý!</string>
-    <string name="rate_dismiss">Bỏ qua</string>
     <string name="dialog_delete_title">Xóa</string>
     <plurals name="dialog_delete_message">
         <item quantity="other">Bạn chắc chắn muốn xoá %d cuộc trò chuyện này chứ ?</item>

@@ -69,10 +69,6 @@
     <string name="drawer_settings">Nustatymai</string>
     <string name="drawer_help">Pagalba ir atsiliepimai</string>
     <string name="drawer_invite">Invite friends</string>
-    <string name="rate_title">Patinka QUIK?</string>
-    <string name="rate_summary">Įvertink mūsų programėlę Google Play!</string>
-    <string name="rate_okay">OK!</string>
-    <string name="rate_dismiss">ATMESTI</string>
     <string name="dialog_delete_title">Ištrinti</string>
     <plurals name="dialog_delete_message">
         <item quantity="one">Are you sure you would like to delete this conversation?</item>

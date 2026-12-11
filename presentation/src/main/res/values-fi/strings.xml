@@ -69,10 +69,6 @@
     <string name="drawer_settings">Asetukset</string>
     <string name="drawer_help">Apu ja palaute</string>
     <string name="drawer_invite">Kutsu kavereita</string>
-    <string name="rate_title">Tykkäätkö QUIK:tä?</string>
-    <string name="rate_summary">Jaa rakkautta ja arvostele meidät Google Playssä!</string>
-    <string name="rate_okay">OKEI!</string>
-    <string name="rate_dismiss">HYLKÄÄ</string>
     <string name="dialog_delete_title">Poista</string>
     <plurals name="dialog_delete_message">
         <item quantity="one">Oletko varma, että haluat poistaa tämän keskustelun?</item>

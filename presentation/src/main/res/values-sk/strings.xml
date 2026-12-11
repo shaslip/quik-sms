@@ -69,10 +69,6 @@
     <string name="drawer_settings">Nastavenia</string>
     <string name="drawer_help">Nápoveda &amp; spätná väzba</string>
     <string name="drawer_invite">Pozvať priateľov</string>
-    <string name="rate_title">Máte radi QUIK?</string>
-    <string name="rate_summary">Podeľte sa o trochu lásky a ohodnoťte nás na Google Play!</string>
-    <string name="rate_okay">OUKEJ!</string>
-    <string name="rate_dismiss">ODMIETNUŤ</string>
     <string name="dialog_delete_title">Zmazať</string>
     <plurals name="dialog_delete_message">
         <item quantity="one">Ste si istý, že chcete odstrániť túto konverzáciu?</item>
