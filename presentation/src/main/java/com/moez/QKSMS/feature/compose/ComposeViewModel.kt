@@ -843,16 +843,16 @@ class ComposeViewModel @Inject constructor(
             .subscribe { view.requestFilePicker() }
 
         // Choose a time to schedule the message
-        view.scheduleIntent
+        Observable.merge(view.scheduleIntent, view.sendLongClickIntent)
             .doOnNext { newState { copy(attaching = false) } }
             .autoDisposable(view.scope())
-            .subscribe { view.requestDatePicker() }
+            .subscribe { view.showScheduleSendDialog() }
 
         view.scheduleAction
             .take(1)
             .doOnNext{ newState { copy(scheduling = false) } }
             .autoDisposable(view.scope())
-            .subscribe { view.requestDatePicker() }
+            .subscribe { view.showScheduleSendDialog() }
 
         // an attachment was picked by the user
         Observable.merge(

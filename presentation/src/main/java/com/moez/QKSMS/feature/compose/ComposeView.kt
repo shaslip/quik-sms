@@ -60,7 +60,7 @@ interface ComposeView : QkView<ComposeState> {
     val cameraIntent: Observable<*>
     val attachAnyFileIntent: Observable<*>
     val attachImageFileIntent: Observable<*>
-    val scheduleIntent: Observable<*>
+    val scheduleIntent: Observable<Unit>
     val scheduleAction: Observable<*>
     val attachContactIntent: Observable<*>
     val attachAnyFileSelectedIntent: Observable<Uri>
@@ -70,6 +70,7 @@ interface ComposeView : QkView<ComposeState> {
     val scheduleCancelIntent: Observable<*>
     val changeSimIntent: Observable<*>
     val sendIntent: Observable<Unit>
+    val sendLongClickIntent: Observable<Unit>
     val backPressedIntent: Observable<Unit>
     val confirmDeleteIntent: Observable<List<Long>>
     val clearCurrentMessageIntent: Subject<Boolean>
@@ -103,6 +104,7 @@ interface ComposeView : QkView<ComposeState> {
     fun requestCamera()
     fun requestGallery()
     fun requestFilePicker()
+    fun showScheduleSendDialog()
     fun requestDatePicker()
     fun requestContact()
     fun setDraft(draft: String)

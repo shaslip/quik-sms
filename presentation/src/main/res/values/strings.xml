@@ -173,6 +173,11 @@
     <string name="compose_camera_cd">Take a photo</string>
     <string name="compose_schedule_cd">Schedule message</string>
     <string name="compose_schedule_cancel_cd">Cancel schedule message</string>
+    <string name="compose_schedule_dialog_title">Schedule send</string>
+    <string name="compose_schedule_later_today">Later today</string>
+    <string name="compose_schedule_later_tonight">Later tonight</string>
+    <string name="compose_schedule_tomorrow">Tomorrow</string>
+    <string name="compose_schedule_pick_datetime">Pick date and time</string>
     <string name="compose_contact_cd">Attach a contact</string>
     <string name="compose_contact_error">Error reading contact</string>
     <!-- Example: SIM 1 (Verizon) selected-->

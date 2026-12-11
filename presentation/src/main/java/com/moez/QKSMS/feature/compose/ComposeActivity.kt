@@ -56,6 +56,7 @@ import androidx.lifecycle.ViewModelProviders
 import com.google.android.flexbox.FlexboxLayoutManager
 import com.google.android.material.snackbar.Snackbar
 import com.jakewharton.rxbinding2.view.clicks
+import com.jakewharton.rxbinding2.view.longClicks
 import com.jakewharton.rxbinding2.widget.textChanges
 import com.moez.QKSMS.common.QkMediaPlayer
 import com.uber.autodispose.ObservableSubscribeProxy
@@ -86,12 +87,15 @@ import io.reactivex.android.schedulers.AndroidSchedulers
 import io.reactivex.disposables.Disposable
 import io.reactivex.schedulers.Schedulers
 import dev.octoshrimpy.quik.databinding.ComposeActivityBinding
+import dev.octoshrimpy.quik.databinding.ScheduleSendDialogBinding
+import dev.octoshrimpy.quik.databinding.ScheduleSendOptionItemBinding
 import io.reactivex.subjects.PublishSubject
 import io.reactivex.subjects.Subject
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
 import java.util.Locale
+import java.util.TimeZone
 import java.util.concurrent.TimeUnit
 import javax.inject.Inject
 
@@ -127,7 +131,14 @@ class ComposeActivity : QkThemedActivity(), ComposeView {
     override val cameraIntent: Observable<Unit> by lazy { Observable.merge(binding.camera.clicks(), binding.cameraLabel.clicks()) }
     override val attachImageFileIntent: Observable<Unit> by lazy { Observable.merge(binding.gallery.clicks(), binding.galleryLabel.clicks()) }
     override val attachAnyFileIntent: Observable<Unit> by lazy { Observable.merge(binding.attachAFileIcon.clicks(), binding.attachAFileLabel.clicks()) }
-    override val scheduleIntent: Observable<Unit> by lazy { Observable.merge(binding.schedule.clicks(), binding.scheduleLabel.clicks()) }
+    override val scheduleIntent: Observable<Unit> by lazy {
+        Observable.merge(
+            binding.schedule.clicks(),
+            binding.scheduleLabel.clicks(),
+            binding.scheduledTitle.clicks(),
+            binding.scheduledTime.clicks()
+        )
+    }
     override val attachContactIntent: Observable<Unit> by lazy { Observable.merge(binding.contact.clicks(), binding.contactLabel.clicks()) }
     override val attachAnyFileSelectedIntent: Subject<Uri> = PublishSubject.create()
     override val contactSelectedIntent: Subject<Uri> = PublishSubject.create()
@@ -139,6 +150,12 @@ class ComposeActivity : QkThemedActivity(), ComposeView {
         Observable.merge(
             binding.send.clicks(),
             binding.scheduledSend.clicks()
+        )
+    }
+    override val sendLongClickIntent: Observable<Unit> by lazy {
+        Observable.merge(
+            binding.send.longClicks(),
+            binding.scheduledSend.longClicks()
         )
     }
     override val backPressedIntent: Subject<Unit> = PublishSubject.create()
@@ -168,6 +185,8 @@ class ComposeActivity : QkThemedActivity(), ComposeView {
     private val viewModel by lazy { ViewModelProviders.of(this, viewModelFactory)[ComposeViewModel::class.java] }
 
     private var cameraDestination: Uri? = null
+    private var currentThemeColor: Int = 0
+    private var currentScheduledMillis: Long = 0L
 
     private val pickMedia = registerForActivityResult(
         ActivityResultContracts.PickMultipleVisualMedia()
@@ -242,6 +261,7 @@ class ComposeActivity : QkThemedActivity(), ComposeView {
 
             theme
                 .doOnNext {
+                    currentThemeColor = it.theme
                     binding.loading.setTint(it.theme)
 
                     // entire attach menu
@@ -496,6 +516,7 @@ class ComposeActivity : QkThemedActivity(), ComposeView {
         messageAdapter.data = state.messages
         messageAdapter.highlight = state.searchSelectionId
 
+        currentScheduledMillis = state.scheduled
         binding.scheduledGroup.isVisible = state.scheduled != 0L
         binding.scheduledTime.text = dateFormatter.getScheduledTimestamp(state.scheduled)
 
@@ -630,8 +651,56 @@ class ComposeActivity : QkThemedActivity(), ComposeView {
             Manifest.permission.SEND_SMS), 0)
     }
 
+    override fun showScheduleSendDialog() {
+        val dialogBinding = ScheduleSendDialogBinding.inflate(layoutInflater)
+        val tz = TimeZone.getDefault()
+        dialogBinding.subtitle.text = tz.getDisplayName(tz.inDaylightTime(Date()), TimeZone.LONG, Locale.getDefault())
+
+        val dialog = AlertDialog.Builder(this)
+            .setCancelable(true)
+            .setView(dialogBinding.root)
+            .create()
+
+        val iconTint = if (currentThemeColor != 0) currentThemeColor else colors.theme().theme
+
+        SchedulePresets.buildPresets().forEach { preset ->
+            val itemBinding = ScheduleSendOptionItemBinding.inflate(
+                layoutInflater,
+                dialogBinding.presetsContainer,
+                false
+            )
+            itemBinding.icon.setImageResource(R.drawable.ic_access_time_black_24dp)
+            itemBinding.icon.setTint(iconTint)
+            itemBinding.label.setText(
+                when (preset.bucket) {
+                    SchedulePresets.DayBucket.LATER_TODAY -> R.string.compose_schedule_later_today
+                    SchedulePresets.DayBucket.LATER_TONIGHT -> R.string.compose_schedule_later_tonight
+                    SchedulePresets.DayBucket.TOMORROW -> R.string.compose_schedule_tomorrow
+                }
+            )
+            itemBinding.time.text = dateFormatter.getTimestamp(preset.timeInMillis)
+            itemBinding.time.isVisible = true
+            itemBinding.root.setOnClickListener {
+                dialog.dismiss()
+                scheduleSelectedIntent.onNext(preset.timeInMillis)
+            }
+            dialogBinding.presetsContainer.addView(itemBinding.root)
+        }
+
+        dialogBinding.pickDateTimeIcon.setTint(iconTint)
+        dialogBinding.pickDateTime.setOnClickListener {
+            dialog.dismiss()
+            requestDatePicker()
+        }
+
+        dialog.show()
+    }
+
     override fun requestDatePicker() {
         val calendar = Calendar.getInstance()
+        if (currentScheduledMillis > System.currentTimeMillis()) {
+            calendar.timeInMillis = currentScheduledMillis
+        }
         DatePickerDialog(this, { _, year, month, day ->
             TimePickerDialog(this, { _, hour, minute ->
                 calendar.set(Calendar.YEAR, year)
@@ -639,6 +708,8 @@ class ComposeActivity : QkThemedActivity(), ComposeView {
                 calendar.set(Calendar.DAY_OF_MONTH, day)
                 calendar.set(Calendar.HOUR_OF_DAY, hour)
                 calendar.set(Calendar.MINUTE, minute)
+                calendar.set(Calendar.SECOND, 0)
+                calendar.set(Calendar.MILLISECOND, 0)
                 scheduleSelectedIntent.onNext(calendar.timeInMillis)
             }, calendar.get(Calendar.HOUR_OF_DAY), calendar.get(Calendar.MINUTE), DateFormat.is24HourFormat(this))
                 .show()
