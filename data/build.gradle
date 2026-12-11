@@ -96,14 +96,3 @@ dependencies {
     implementation project(':domain')
 
 }
-
-repositories {
-    google()
-    maven { url "https://jitpack.io" }
-    maven { url 'https://maven.google.com' }
-    maven {
-        name 'glide-snapshot'
-        url 'https://oss.sonatype.org/content/repositories/snapshots'
-    }
-    mavenCentral()
-}
