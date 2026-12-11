@@ -297,21 +297,20 @@ class ComposeViewModel @Inject constructor(
         disposables += conversation
             .distinctUntilChanged { conversation -> conversation.id }
             .observeOn(AndroidSchedulers.mainThread())
-            .switchMap { conversation ->
-                scheduledMessageRepo
-                    .getScheduledMessagesForConversation(conversation.id)
+            .map { conversation ->
+                val scheduledMessages = scheduledMessageRepo.getScheduledMessagesForConversation(conversation.id)
+                newState { copy(scheduledMessages = scheduledMessages) }
+                scheduledMessages
+            }
+            .switchMap { scheduledMessages ->
+                scheduledMessages
                     .asFlowable()
                     .toObservable()
             }
             .observeOn(AndroidSchedulers.mainThread())
             .subscribe { liveResults ->
                 val hasAny = liveResults.isNotEmpty()
-                newState {
-                    copy(
-                        hasScheduledMessages = hasAny,
-                        scheduledMessages = liveResults
-                    )
-                }
+                newState { copy(hasScheduledMessages = hasAny) }
             }
 
         // actions

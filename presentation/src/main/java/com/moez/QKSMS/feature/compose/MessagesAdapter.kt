@@ -168,13 +168,13 @@ class MessagesAdapter @Inject constructor(
         set(value) {
             if (field === value) return
 
-            messagesResults?.takeIf { it.isValid }?.removeChangeListener(messagesChangeListener)
+            messagesResults?.takeIf { it.isValid && !it.isFrozen }?.removeChangeListener(messagesChangeListener)
             field = value
             messagesResults = value?.second
             contactCache.clear()
 
             if (attachedRecyclerView != null) {
-                messagesResults?.takeIf { it.isValid }?.addChangeListener(messagesChangeListener)
+                messagesResults?.takeIf { it.isValid && !it.isFrozen }?.addChangeListener(messagesChangeListener)
             }
             lastRegularCount = regularItemCount
             refreshEmptyView()
@@ -185,10 +185,10 @@ class MessagesAdapter @Inject constructor(
         set(value) {
             if (field === value) return
 
-            field?.takeIf { it.isValid }?.removeChangeListener(scheduledChangeListener)
+            field?.takeIf { it.isValid && !it.isFrozen }?.removeChangeListener(scheduledChangeListener)
             field = value
             if (attachedRecyclerView != null) {
-                value?.takeIf { it.isValid }?.addChangeListener(scheduledChangeListener)
+                value?.takeIf { it.isValid && !it.isFrozen }?.addChangeListener(scheduledChangeListener)
             }
             lastScheduledCount = scheduledItemCount
             refreshEmptyView()
@@ -204,15 +204,15 @@ class MessagesAdapter @Inject constructor(
     override fun onAttachedToRecyclerView(recyclerView: RecyclerView) {
         super.onAttachedToRecyclerView(recyclerView)
         attachedRecyclerView = recyclerView
-        messagesResults?.takeIf { it.isValid }?.addChangeListener(messagesChangeListener)
-        scheduledMessages?.takeIf { it.isValid }?.addChangeListener(scheduledChangeListener)
+        messagesResults?.takeIf { it.isValid && !it.isFrozen }?.addChangeListener(messagesChangeListener)
+        scheduledMessages?.takeIf { it.isValid && !it.isFrozen }?.addChangeListener(scheduledChangeListener)
     }
 
     override fun onDetachedFromRecyclerView(recyclerView: RecyclerView) {
         super.onDetachedFromRecyclerView(recyclerView)
         attachedRecyclerView = null
-        messagesResults?.takeIf { it.isValid }?.removeChangeListener(messagesChangeListener)
-        scheduledMessages?.takeIf { it.isValid }?.removeChangeListener(scheduledChangeListener)
+        messagesResults?.takeIf { it.isValid && !it.isFrozen }?.removeChangeListener(messagesChangeListener)
+        scheduledMessages?.takeIf { it.isValid && !it.isFrozen }?.removeChangeListener(scheduledChangeListener)
     }
 
     private fun scrollToBottomIfNearEnd(prevTotal: Int, force: Boolean) {

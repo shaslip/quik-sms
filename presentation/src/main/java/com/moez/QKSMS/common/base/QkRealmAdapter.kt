@@ -152,15 +152,15 @@ abstract class QkRealmAdapter<T : RealmModel, VH : QkViewHolder> : RealmRecycler
 
     private fun addListener(data: OrderedRealmCollection<T>?) {
         when (data) {
-            is RealmResults<T> -> data.addChangeListener(emptyListener)
-            is RealmList<T> -> data.addChangeListener(emptyListener)
+            is RealmResults<T> -> if (data.isValid && !data.isFrozen) data.addChangeListener(emptyListener)
+            is RealmList<T> -> if (data.isValid && !data.isFrozen) data.addChangeListener(emptyListener)
         }
     }
 
     private fun removeListener(data: OrderedRealmCollection<T>?) {
         when (data) {
-            is RealmResults<T> -> data.removeChangeListener(emptyListener)
-            is RealmList<T> -> data.removeChangeListener(emptyListener)
+            is RealmResults<T> -> if (data.isValid && !data.isFrozen) data.removeChangeListener(emptyListener)
+            is RealmList<T> -> if (data.isValid && !data.isFrozen) data.removeChangeListener(emptyListener)
         }
     }
 

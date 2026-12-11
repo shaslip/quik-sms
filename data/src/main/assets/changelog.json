@@ -1,5 +1,12 @@
 [
   {
+    "versionCode": 2245,
+    "versionName": "4.3.13",
+    "fixed": [
+      "Fix crash when opening conversations caused by attaching Realm change listeners to frozen scheduled message collections"
+    ]
+  },
+  {
     "versionCode": 2244,
     "versionName": "4.3.12",
     "fixed": [
