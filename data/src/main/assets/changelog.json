@@ -1,5 +1,13 @@
 [
   {
+    "versionCode": 2244,
+    "versionName": "4.3.12",
+    "fixed": [
+      "Place Cancel and Create buttons inside the 'Block messages matching' section above the external source divider",
+      "Add bottom list padding in Message content filters and Blocked numbers so the '+' button never overlaps the 'x' delete buttons"
+    ]
+  },
+  {
     "versionCode": 2243,
     "versionName": "4.3.11",
     "added": [

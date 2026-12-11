@@ -153,7 +153,9 @@ class MessageContentFiltersController : QkController<MessageContentFiltersContro
 
     override fun showAddDialog() {
         val layout = MessageContentFiltersAddDialogBinding.inflate(LayoutInflater.from(activity))
-        layout.loadExternalUrl.setTextColor(colors.theme().theme)
+        val accentColor = colors.theme().theme
+        layout.confirmCreate.setTextColor(accentColor)
+        layout.loadExternalUrl.setTextColor(accentColor)
 
         (0 until layout.addDialog.childCount)
             .map { index -> layout.addDialog.getChildAt(index) }
@@ -172,83 +174,55 @@ class MessageContentFiltersController : QkController<MessageContentFiltersContro
 
         val dialog = AlertDialog.Builder(activity!!)
                 .setView(layout.root)
-                .setPositiveButton(R.string.message_content_filters_dialog_create, null)
-                .setNegativeButton(R.string.button_cancel) { _, _ -> }
                 .create()
 
-        fun validateAndEmitUrl(): Boolean {
-            val url = layout.externalUrlInput.text?.toString()?.trim().orEmpty()
-            if (url.isEmpty()) return false
-            if (!url.startsWith("https://") && !url.startsWith("http://")) {
-                layout.externalUrlInput.error =
-                    activity?.getString(R.string.message_content_filters_invalid_url)
-                return false
+        layout.cancelCreate.setOnClickListener {
+            dialog.dismiss()
+        }
+
+        layout.confirmCreate.setOnClickListener {
+            var text = layout.input.text.toString()
+            if (text.isBlank()) {
+                dialog.dismiss()
+                return@setOnClickListener
             }
-            importUrlSubject.onNext(url)
-            return true
+
+            val regexChecked = layout.regexp.checkbox?.isChecked ?: false
+            if (!regexChecked) {
+                text = text.trim()
+            } else {
+                try {
+                    Regex(text)
+                } catch (e: PatternSyntaxException) {
+                    layout.input.error =
+                        activity?.getString(R.string.message_content_filters_invalid_regex)
+                    return@setOnClickListener
+                }
+            }
+
+            saveFilterSubject.onNext(
+                MessageContentFilterData(
+                    text,
+                    (layout.caseSensitivity.checkbox?.isChecked == true) && !regexChecked,
+                    regexChecked,
+                    layout.contacts.checkbox?.isChecked == true
+                )
+            )
+            dialog.dismiss()
         }
 
         layout.loadExternalUrl.setOnClickListener {
             val url = layout.externalUrlInput.text?.toString()?.trim().orEmpty()
-            if (url.isEmpty()) {
+            if (url.isEmpty() || (!url.startsWith("https://") && !url.startsWith("http://"))) {
                 layout.externalUrlInput.error =
                     activity?.getString(R.string.message_content_filters_invalid_url)
                 return@setOnClickListener
             }
-            if (validateAndEmitUrl()) {
-                dialog.dismiss()
-            }
+            importUrlSubject.onNext(url)
+            dialog.dismiss()
         }
 
         dialog.show()
-        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
-            var text = layout.input.text.toString()
-            val externalUrl = layout.externalUrlInput.text?.toString()?.trim().orEmpty()
-
-            if (text.isBlank() && externalUrl.isEmpty()) {
-                dialog.dismiss()
-                return@setOnClickListener
-            }
-
-            if (externalUrl.isNotEmpty() &&
-                !externalUrl.startsWith("https://") &&
-                !externalUrl.startsWith("http://")
-            ) {
-                layout.externalUrlInput.error =
-                    activity?.getString(R.string.message_content_filters_invalid_url)
-                return@setOnClickListener
-            }
-
-            if (text.isNotBlank()) {
-                val regexChecked = layout.regexp.checkbox?.isChecked ?: false
-                if (!regexChecked) {
-                    text = text.trim()
-                } else {
-                    try {
-                        Regex(text)
-                    } catch (e: PatternSyntaxException) {
-                        layout.input.error =
-                            activity?.getString(R.string.message_content_filters_invalid_regex)
-                        return@setOnClickListener
-                    }
-                }
-
-                saveFilterSubject.onNext(
-                    MessageContentFilterData(
-                        text,
-                        (layout.caseSensitivity.checkbox?.isChecked == true) && !regexChecked,
-                        regexChecked,
-                        layout.contacts.checkbox?.isChecked == true
-                    )
-                )
-            }
-
-            if (externalUrl.isNotEmpty()) {
-                importUrlSubject.onNext(externalUrl)
-            }
-
-            dialog.dismiss()
-        }
     }
 
     override fun requestImportFile() {
