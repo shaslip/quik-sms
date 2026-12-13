@@ -66,6 +66,7 @@ import dagger.android.AndroidInjection
 import dev.octoshrimpy.quik.R
 import dev.octoshrimpy.quik.common.ExternalNavigator
 import dev.octoshrimpy.quik.common.base.QkThemedActivity
+import dev.octoshrimpy.quik.common.util.ClipboardUtils
 import dev.octoshrimpy.quik.common.util.DateFormatter
 import dev.octoshrimpy.quik.common.util.extensions.autoScrollToStart
 import dev.octoshrimpy.quik.common.util.extensions.dpToPx
@@ -81,7 +82,9 @@ import dev.octoshrimpy.quik.extensions.mapNotNull
 import dev.octoshrimpy.quik.feature.compose.editing.ChipsAdapter
 import dev.octoshrimpy.quik.feature.contacts.ContactsActivity
 import dev.octoshrimpy.quik.model.Attachment
+import dev.octoshrimpy.quik.model.MessageContentFilter
 import dev.octoshrimpy.quik.model.Recipient
+import dev.octoshrimpy.quik.util.Preferences
 import io.reactivex.Observable
 import io.reactivex.android.schedulers.AndroidSchedulers
 import io.reactivex.disposables.Disposable
@@ -268,6 +271,7 @@ class ComposeActivity : QkThemedActivity(), ComposeView {
                 .doOnNext {
                     currentThemeColor = it.theme
                     binding.loading.setTint(it.theme)
+                    binding.blockedReasonIcon.setTint(it.theme)
 
                     // entire attach menu
                     binding.attach.setBackgroundTint(it.theme); binding.attach.setTint(it.textPrimary)
@@ -509,6 +513,51 @@ class ComposeActivity : QkThemedActivity(), ComposeView {
         chipsAdapter.data = state.selectedChips
 
         binding.loading.setVisible(state.loading)
+
+        val showBlockedBanner = !state.editingMode && state.isBlocked
+        binding.blockedReasonBanner.isVisible = showBlockedBanner
+        if (showBlockedBanner) {
+            val parsedRule = MessageContentFilter.parseBlockReason(state.blockReason)
+            if (parsedRule != null) {
+                binding.blockedReasonTitle.text = if (!state.blockedMatchedText.isNullOrBlank()) {
+                    getString(R.string.compose_blocked_matched_phrase, state.blockedMatchedText)
+                } else {
+                    getString(R.string.compose_blocked_by_filter)
+                }
+                binding.blockedReasonRule.text = getString(
+                    if (parsedRule.isRegex) R.string.compose_blocked_matched_rule_regex
+                    else R.string.compose_blocked_matched_rule_keyword,
+                    parsedRule.ruleValue
+                )
+                binding.blockedReasonRule.isVisible = true
+                binding.blockedReasonContent.isClickable = true
+                binding.blockedReasonContent.setOnClickListener {
+                    ClipboardUtils.copy(this, parsedRule.ruleValue)
+                    makeToast(R.string.compose_blocked_rule_copied)
+                }
+            } else {
+                val managerLabel = when (state.blockingClient) {
+                    Preferences.BLOCKING_MANAGER_CB -> getString(R.string.blocking_manager_call_blocker_title)
+                    Preferences.BLOCKING_MANAGER_CC -> getString(R.string.blocking_manager_call_control_title)
+                    Preferences.BLOCKING_MANAGER_SIA -> getString(R.string.blocking_manager_sia_title)
+                    else -> null
+                }
+                val reason = state.blockReason?.takeIf { it.isNotBlank() }
+                if (managerLabel != null) {
+                    binding.blockedReasonTitle.text = getString(R.string.compose_blocked_by_source, managerLabel)
+                    binding.blockedReasonRule.text = reason.orEmpty()
+                    binding.blockedReasonRule.isVisible = reason != null
+                } else {
+                    binding.blockedReasonTitle.text = getString(
+                        R.string.compose_blocked_by_source,
+                        reason ?: getString(R.string.compose_blocked_number_reason)
+                    )
+                    binding.blockedReasonRule.isVisible = false
+                }
+                binding.blockedReasonContent.setOnClickListener(null)
+                binding.blockedReasonContent.isClickable = false
+            }
+        }
 
         binding.sendAsGroup.setVisible(state.recipientCount > 1)
         binding.sendAsGroupSwitch.isChecked = state.sendAsGroup

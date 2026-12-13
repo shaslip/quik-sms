@@ -99,9 +99,78 @@
         android:visibility="gone"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@id/toolbar"
+        app:layout_constraintTop_toBottomOf="@id/blockedReasonBanner"
         tools:progress="45"
         tools:progressTint="@color/tools_theme" />
+
+    <LinearLayout
+        android:id="@+id/blockedReasonBanner"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="?attr/colorPrimary"
+        android:orientation="vertical"
+        android:visibility="gone"
+        app:layout_constraintTop_toBottomOf="@id/toolbar"
+        tools:visibility="visible">
+
+        <LinearLayout
+            android:id="@+id/blockedReasonContent"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="?attr/selectableItemBackground"
+            android:gravity="top"
+            android:orientation="horizontal"
+            android:paddingStart="16dp"
+            android:paddingTop="10dp"
+            android:paddingEnd="16dp"
+            android:paddingBottom="10dp">
+
+            <ImageView
+                android:id="@+id/blockedReasonIcon"
+                android:layout_width="20dp"
+                android:layout_height="20dp"
+                android:layout_marginTop="2dp"
+                android:importantForAccessibility="no"
+                android:src="@drawable/ic_block_white_24dp"
+                app:tint="?android:attr/textColorSecondary" />
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="12dp"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <dev.octoshrimpy.quik.common.widget.QkTextView
+                    android:id="@+id/blockedReasonTitle"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:textColor="?android:attr/textColorPrimary"
+                    android:textStyle="bold"
+                    app:textSize="secondary"
+                    tools:text="Blocked • Matched &quot;paid for by&quot;" />
+
+                <dev.octoshrimpy.quik.common.widget.QkTextView
+                    android:id="@+id/blockedReasonRule"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:textColor="?android:attr/textColorSecondary"
+                    android:visibility="gone"
+                    app:textSize="tertiary"
+                    tools:text="Matched rule (Regex): (?is)(paid for by|vote (yes|no) on|prop \\d+)"
+                    tools:visibility="visible" />
+
+            </LinearLayout>
+
+        </LinearLayout>
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:background="?android:attr/divider" />
+
+    </LinearLayout>
 
     <androidx.constraintlayout.widget.Group
         android:id="@+id/sendAsGroup"
@@ -117,7 +186,7 @@
         android:layout_height="0dp"
         android:background="?attr/colorPrimary"
         app:layout_constraintBottom_toBottomOf="@id/sendAsGroupSummary"
-        app:layout_constraintTop_toBottomOf="@id/toolbar" />
+        app:layout_constraintTop_toBottomOf="@id/blockedReasonBanner" />
 
     <dev.octoshrimpy.quik.common.widget.QkTextView
         android:id="@+id/sendAsGroupTitle"

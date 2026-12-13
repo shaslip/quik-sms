@@ -54,4 +54,8 @@ data class ComposeState(
     val recipientCount: Int = 1,
     val audioMsgRecording: Boolean = false,
     val saveDraft: Boolean = true,
+    val isBlocked: Boolean = false,
+    val blockReason: String? = null,
+    val blockingClient: Int? = null,
+    val blockedMatchedText: String? = null,
 )

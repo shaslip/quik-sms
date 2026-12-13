@@ -393,6 +393,14 @@
     <string name="blocked_messages_title">Blocked messages</string>
     <string name="blocked_messages_empty">Your blocked messages will appear here</string>
 
+    <string name="compose_blocked_matched_phrase">Blocked • Matched \"%1$s\"</string>
+    <string name="compose_blocked_by_filter">Blocked by content filter</string>
+    <string name="compose_blocked_matched_rule_regex">Matched rule (Regex): %1$s</string>
+    <string name="compose_blocked_matched_rule_keyword">Matched rule (Keyword): %1$s</string>
+    <string name="compose_blocked_by_source">Blocked • %1$s</string>
+    <string name="compose_blocked_number_reason">Blocked number</string>
+    <string name="compose_blocked_rule_copied">Copied rule to clipboard</string>
+
     <string name="blocking_block_title">Block</string>
     <string name="blocking_unblock_title">Unblock</string>
     <plurals name="blocking_block_external">

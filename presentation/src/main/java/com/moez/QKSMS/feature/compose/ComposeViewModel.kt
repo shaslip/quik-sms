@@ -69,6 +69,7 @@ import dev.octoshrimpy.quik.manager.PermissionManager
 import dev.octoshrimpy.quik.model.Attachment
 import dev.octoshrimpy.quik.model.Conversation
 import dev.octoshrimpy.quik.model.Message
+import dev.octoshrimpy.quik.model.MessageContentFilter
 import dev.octoshrimpy.quik.model.MmsPart
 import dev.octoshrimpy.quik.model.Recipient
 import dev.octoshrimpy.quik.model.getText
@@ -246,6 +247,46 @@ class ComposeViewModel @Inject constructor(
                 .map { conversation -> conversation.getTitle() }
                 .distinctUntilChanged()
                 .subscribe { title -> newState { copy(conversationtitle = title) } }
+
+        // Keep blocked banner state (rule + exact matched text) reactive on the Realm main thread
+        disposables += Observables.combineLatest(
+                conversation,
+                messages.startWith(emptyList<Message>())
+        )
+                .observeOn(AndroidSchedulers.mainThread())
+                .subscribe { (conv, msgList) ->
+                    if (!conv.isValid) return@subscribe
+                    val isBlocked = conv.blocked
+                    val blockReason = conv.blockReason
+                    val blockingClient = conv.blockingClient
+                    val matchedText = if (isBlocked) {
+                        MessageContentFilter.parseBlockReason(blockReason)?.let { parsed ->
+                            val validMessages = msgList.filter { it.isValid }
+                            val candidateBodies = mutableListOf<String>().apply {
+                                validMessages.asReversed()
+                                    .filter { !it.isMe() }
+                                    .forEach { add(it.getText()) }
+                                conv.lastMessage
+                                    ?.takeIf { it.isValid && !it.isMe() }
+                                    ?.let { add(it.getText()) }
+                                validMessages.asReversed()
+                                    .filter { it.isMe() }
+                                    .forEach { add(it.getText()) }
+                            }
+                            MessageContentFilter.findMatchedText(parsed, candidateBodies)
+                        }
+                    } else {
+                        null
+                    }
+                    newState {
+                        copy(
+                            isBlocked = isBlocked,
+                            blockReason = blockReason,
+                            blockingClient = blockingClient,
+                            blockedMatchedText = matchedText
+                        )
+                    }
+                }
 
         disposables += conversation
                 .map { conversation -> conversation.id }

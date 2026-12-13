@@ -1,5 +1,12 @@
 [
   {
+    "versionCode": 2247,
+    "versionName": "4.3.15",
+    "added": [
+      "Show a top banner inside blocked conversations displaying the exact matched phrase and full filter rule (with tap-to-copy)"
+    ]
+  },
+  {
     "versionCode": 2246,
     "versionName": "4.3.14",
     "removed": [

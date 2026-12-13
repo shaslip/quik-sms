@@ -201,6 +201,86 @@ class MessageContentFilterRepositoryImplTest {
         assertTrue(MessageContentFilter.isContentFilterReason(regexReason))
         assertFalse(MessageContentFilter.isContentFilterReason("Blocked number"))
         assertFalse(MessageContentFilter.isContentFilterReason(null))
+
+        assertEquals(
+            MessageContentFilter.Companion.ParsedBlockReason(isRegex = false, ruleValue = "tsp"),
+            MessageContentFilter.parseBlockReason(keywordReason)
+        )
+        assertEquals(
+            MessageContentFilter.Companion.ParsedBlockReason(isRegex = true, ruleValue = "(?i)loan"),
+            MessageContentFilter.parseBlockReason(regexReason)
+        )
+        assertEquals(null, MessageContentFilter.parseBlockReason("Blocked number"))
+        assertEquals(null, MessageContentFilter.parseBlockReason(null))
+    }
+
+    @Test
+    fun findMatchedText_extractsExactPhraseForMultiBranchRegexAndKeywords() {
+        val politicalRegexReason = MessageContentFilter.parseBlockReason(
+            MessageContentFilter.formatBlockReason(
+                isRegex = true,
+                value = "(?is)(paid for by|vote (yes|no) on|prop \\d+|chip in \\$\\d+|upcoming election)"
+            )
+        )!!
+        assertEquals(
+            "Paid for by",
+            MessageContentFilter.findMatchedText(
+                politicalRegexReason,
+                listOf("Paid for by WinRed. Chip in $25 before the FEC deadline! STOP=END")
+            )
+        )
+
+        val keywordReason = MessageContentFilter.parseBlockReason(
+            MessageContentFilter.formatBlockReason(isRegex = false, value = "tsp")
+        )!!
+        // Preserves original message casing ("TSP") and scans bodies in provided (newest-first) order
+        assertEquals(
+            "TSP",
+            MessageContentFilter.findMatchedText(
+                keywordReason,
+                listOf(
+                    "Security Alert:\nYour TSP.gov one-time verification code is 849201.",
+                    "Older message with tsp in lowercase"
+                )
+            )
+        )
+
+        val punctuationKeyword = MessageContentFilter.parseBlockReason(
+            MessageContentFilter.formatBlockReason(isRegex = false, value = "$100")
+        )!!
+        assertEquals(
+            "$100",
+            MessageContentFilter.findMatchedText(
+                punctuationKeyword,
+                listOf("Balance is $1000 today", "Claim your $100 reward now!")
+            )
+        )
+
+        // Multiline regex matches collapse internal newlines cleanly
+        val multilineLoanReason = MessageContentFilter.parseBlockReason(
+            MessageContentFilter.formatBlockReason(
+                isRegex = true,
+                value = "(?is)\\bpre-?approved\\b.{0,30}\\bauto\\s+loan"
+            )
+        )!!
+        assertEquals(
+            "pre-approved for a low-rate auto loan",
+            MessageContentFilter.findMatchedText(
+                multilineLoanReason,
+                listOf("Congrats!\nYou are pre-approved\nfor a low-rate auto loan today.")
+            )
+        )
+
+        // Unicode surrogate pairs (mathematical bold characters) never split mid-surrogate on truncation
+        val unicodeBoldReason = MessageContentFilter.parseBlockReason(
+            MessageContentFilter.formatBlockReason(isRegex = true, value = "[\\x{1D400}-\\x{1D7FF}]+")
+        )!!
+        val truncatedUnicode = MessageContentFilter.findMatchedText(
+            unicodeBoldReason,
+            listOf("𝐅𝐫𝐞𝐞"),
+            maxLength = 3 // index 2..3 splits a UTF-16 surrogate pair unless handled safely
+        )
+        assertEquals("𝐅…", truncatedUnicode)
     }
 
     @Test
