@@ -229,6 +229,7 @@ open class MessageRepositoryImpl @Inject constructor(
         Realm.getDefaultInstance().use { realm ->
             realm.refresh()
             realm.where(Conversation::class.java)
+                .equalTo("trashed", false)
                 .equalTo("archived", false)
                 .equalTo("blocked", false)
                 .equalTo("lastMessage.read", false)

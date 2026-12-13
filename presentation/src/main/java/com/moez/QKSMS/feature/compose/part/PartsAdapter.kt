@@ -52,6 +52,9 @@ class PartsAdapter @Inject constructor(
             partBinders.forEach { binder -> binder.theme = value }
         }
 
+    var onMessageSelectionTap: (() -> Boolean)? = null
+    var onMessageSelectionLongPress: (() -> Unit)? = null
+
     val clicks: Observable<Long> = Observable.merge(partBinders.map { it.clicks })
 
     private lateinit var message: Message
@@ -103,7 +106,19 @@ class PartsAdapter @Inject constructor(
         if ((audioState != null) && (binder is AudioBinder))
             binder.audioState = audioState!!
 
+        binder.onMessageSelectionTap = onMessageSelectionTap
+        binder.onMessageSelectionLongPress = onMessageSelectionLongPress
         binder.bindPart(holder, part, message, canGroupWithPrevious, canGroupWithNext)
+
+        holder.itemView.setOnClickListener {
+            if (onMessageSelectionTap?.invoke() != true) {
+                binder.clicks.onNext(part.id)
+            }
+        }
+        holder.itemView.setOnLongClickListener {
+            onMessageSelectionLongPress?.invoke()
+            true
+        }
     }
 
     override fun getItemViewType(position: Int): Int {

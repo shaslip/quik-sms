@@ -41,6 +41,12 @@ interface ConversationRepository {
 
     fun getBlockedConversationsAsync(): RealmResults<Conversation>
 
+    fun getTrashedConversations(): RealmResults<Conversation>
+
+    fun getTrashedConversationIds(): List<Long>
+
+    fun getExpiredTrashedThreadIds(maxAgeDays: Int = Conversation.TRASH_RETENTION_DAYS): List<Long>
+
     fun getUnreadBlockedMessageCount(): Observable<Int>
 
     fun getUnreadBlockedThreadIds(): List<Long>
@@ -96,6 +102,10 @@ interface ConversationRepository {
     fun markBlocked(threadIds: Collection<Long>, blockingClient: Int, blockReason: String?)
 
     fun markUnblocked(vararg threadIds: Long)
+
+    fun markTrashed(vararg threadIds: Long)
+
+    fun markUntrashed(threadIds: Collection<Long>)
 
     fun deleteConversations(vararg threadIds: Long)
 

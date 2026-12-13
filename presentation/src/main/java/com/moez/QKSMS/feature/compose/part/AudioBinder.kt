@@ -113,7 +113,14 @@ class AudioBinder @Inject constructor(colors: Colors, private val context: Conte
         holder.itemView.setOnClickListener { clicks.onNext(part.id) }
 
         // play/pause button click handling
+        binding.playPause.setOnLongClickListener {
+            onMessageSelectionLongPress?.invoke()
+            true
+        }
         binding.playPause.setOnClickListener {
+            if (onMessageSelectionTap?.invoke() == true) {
+                return@setOnClickListener
+            }
             when (binding.playPause.tag) {
                 QkMediaPlayer.PlayingState.Playing -> {
                     if (audioState.partId == part.id) {

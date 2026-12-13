@@ -140,15 +140,15 @@ class NotificationManagerImpl @Inject constructor(
         }
 
         val messages = messageRepo.getUnreadUnseenMessages(threadId)
+        val conversation = conversationRepo.getConversation(threadId)
 
-        // If there are no messages to be displayed, make sure that the notification is dismissed
-        if (messages.isEmpty()) {
+        // If there are no messages to be displayed, or the conversation is in Trash, dismiss notification
+        if (messages.isEmpty() || conversation == null || conversation.trashed) {
             notificationManager.cancel(threadId.toInt())
             notificationManager.cancel(threadId.toInt() + 100000)
             return
         }
 
-        val conversation = conversationRepo.getConversation(threadId) ?: return
         val lastRecipient = conversation.lastMessage?.let { lastMessage ->
             conversation.recipients.find { recipient ->
                 phoneNumberUtils.compare(recipient.address, lastMessage.address)

@@ -27,13 +27,16 @@ import dev.octoshrimpy.quik.common.Navigator
 import dev.octoshrimpy.quik.common.base.QkViewModel
 import dev.octoshrimpy.quik.extensions.mapNotNull
 import dev.octoshrimpy.quik.interactor.DeleteConversations
+import dev.octoshrimpy.quik.interactor.DeleteExpiredTrashedConversations
 import dev.octoshrimpy.quik.interactor.MarkAllSeen
 import dev.octoshrimpy.quik.interactor.MarkArchived
 import dev.octoshrimpy.quik.interactor.MarkPinned
 import dev.octoshrimpy.quik.interactor.MarkRead
+import dev.octoshrimpy.quik.interactor.MarkTrashed
 import dev.octoshrimpy.quik.interactor.MarkUnarchived
 import dev.octoshrimpy.quik.interactor.MarkUnpinned
 import dev.octoshrimpy.quik.interactor.MarkUnread
+import dev.octoshrimpy.quik.interactor.MarkUntrashed
 import dev.octoshrimpy.quik.interactor.MigratePreferences
 import dev.octoshrimpy.quik.interactor.SpeakThreads
 import dev.octoshrimpy.quik.interactor.SyncContacts
@@ -69,12 +72,15 @@ class MainViewModel @Inject constructor(
     private val conversationRepo: ConversationRepository,
     private val messageRepo: MessageRepository,
     private val deleteConversations: DeleteConversations,
+    private val deleteExpiredTrashedConversations: DeleteExpiredTrashedConversations,
     private val markArchived: MarkArchived,
     private val markPinned: MarkPinned,
     private val markRead: MarkRead,
+    private val markTrashed: MarkTrashed,
     private val markUnarchived: MarkUnarchived,
     private val markUnpinned: MarkUnpinned,
     private val markUnread: MarkUnread,
+    private val markUntrashed: MarkUntrashed,
     private val scheduledMessageRepo: ScheduledMessageRepository,
     private val speakThreads: SpeakThreads,
     private val navigator: Navigator,
@@ -88,12 +94,16 @@ class MainViewModel @Inject constructor(
     MainState(page = Inbox(data = conversationRepo.getConversations(prefs.unreadAtTop.get())))
 ) {
     private var lastArchivedThreadIds = listOf<Long>(0)
+    private var lastTrashedThreadIds = listOf<Long>()
 
     init {
         disposables += deleteConversations
+        disposables += deleteExpiredTrashedConversations
         disposables += markAllSeen
         disposables += markArchived
+        disposables += markTrashed
         disposables += markUnarchived
+        disposables += markUntrashed
         disposables += migratePreferences
         disposables += syncContacts
         disposables += syncMessages
@@ -119,6 +129,20 @@ class MainViewModel @Inject constructor(
             .subscribe { count ->
                 newState { copy(unreadBlockedCount = count) }
             }
+
+        // Observe trashed conversation count for Trash toolbar state
+        disposables += conversationRepo.getTrashedConversations()
+            .asFlowable()
+            .map { conversations -> conversations.size }
+            .distinctUntilChanged()
+            .subscribe { count ->
+                newState { copy(trashedCount = count) }
+            }
+
+        // Purge conversations that have been in Trash longer than 30 days
+        if (permissionManager.isDefaultSms()) {
+            deleteExpiredTrashedConversations.execute(Unit)
+        }
 
         // Migrate the preferences from 2.7.3
         migratePreferences.execute(Unit)
@@ -243,6 +267,12 @@ class MainViewModel @Inject constructor(
                         "compose" -> navigator.showConversation(intent.getLongExtra("threadId", 0))
                         "blocking" -> navigator.showBlockedConversations()
                     }
+                    val trashedThreadId = intent.getLongExtra("trashedThreadId", 0L)
+                    if (trashedThreadId > 0L) {
+                        intent.removeExtra("trashedThreadId")
+                        lastTrashedThreadIds = listOf(trashedThreadId)
+                        view.showTrashedSnackbar(1, true)
+                    }
                 }
 
         // Show changelog
@@ -311,6 +341,7 @@ class MainViewModel @Inject constructor(
                         state.page is Searching -> view.clearSearch()
                         state.page is Inbox && state.page.selected > 0 -> view.clearSelection()
                         state.page is Archived && state.page.selected > 0 -> view.clearSelection()
+                        state.page is Trash && state.page.selected > 0 -> view.clearSelection()
 
                         else -> newState { copy(drawerOpen = true) }
                     }
@@ -335,6 +366,7 @@ class MainViewModel @Inject constructor(
                         state.page is Searching -> view.clearSearch()
                         state.page is Inbox && state.page.selected > 0 -> view.clearSelection()
                         state.page is Archived && state.page.selected > 0 -> view.clearSelection()
+                        state.page is Trash && state.page.selected > 0 -> view.clearSelection()
                         state.page !is Inbox -> {
                             newState {
                                 copy(
@@ -385,6 +417,14 @@ class MainViewModel @Inject constructor(
                         )
                     }
 
+                    NavItem.TRASH -> newState {
+                        copy(
+                            page = Trash(
+                                data = conversationRepo.getTrashedConversations()
+                            )
+                        )
+                    }
+
                     else -> Unit
                 }
             }
@@ -418,10 +458,37 @@ class MainViewModel @Inject constructor(
                 .subscribe()
 
         view.optionsItemIntent
-                .filter { itemId -> itemId == R.id.delete }
-                .filter { permissionManager.isDefaultSms().also { if (!it) view.requestDefaultSms() } }
+                .filter { itemId -> itemId == R.id.restore }
                 .withLatestFrom(view.conversationsSelectedIntent) { _, conversations ->
-                    view.showDeleteDialog(conversations)
+                    val ids = conversations.toList()
+                    markUntrashed.execute(ids)
+                    view.showTrashedSnackbar(ids.count(), false)
+                    view.clearSelection()
+                }
+                .autoDisposable(view.scope())
+                .subscribe()
+
+        view.optionsItemIntent
+                .filter { itemId -> itemId == R.id.empty_trash }
+                .filter { permissionManager.isDefaultSms().also { if (!it) view.requestDefaultSms() } }
+                .autoDisposable(view.scope())
+                .subscribe { view.showEmptyTrashDialog() }
+
+        view.optionsItemIntent
+                .filter { itemId -> itemId == R.id.delete }
+                .withLatestFrom(view.conversationsSelectedIntent, state) { _, conversations, state ->
+                    if (state.page is Trash) {
+                        if (!permissionManager.isDefaultSms()) {
+                            view.requestDefaultSms()
+                        } else {
+                            view.showDeleteDialog(conversations)
+                        }
+                    } else {
+                        lastTrashedThreadIds = conversations.toList()
+                        markTrashed.execute(lastTrashedThreadIds)
+                        view.showTrashedSnackbar(lastTrashedThreadIds.count(), true)
+                        view.clearSelection()
+                    }
                 }
                 .autoDisposable(view.scope())
                 .subscribe()
@@ -520,19 +587,32 @@ class MainViewModel @Inject constructor(
                             newState { copy(page = page) }
                         }
 
+                        is Trash -> {
+                            val page = state.page.copy(selected = selected)
+                            newState { copy(page = page) }
+                        }
+
                         is Searching -> {} // Ignore
-                        else -> {}
                     }
                 }
                 .autoDisposable(view.scope())
                 .subscribe()
 
-        // Delete the conversation
+        // Permanently delete the conversation(s) from Trash
         view.confirmDeleteIntent
                 .autoDisposable(view.scope())
                 .subscribe { conversations ->
                     deleteConversations.execute(conversations.toList())
                     view.clearSelection()
+                }
+
+        view.confirmEmptyTrashIntent
+                .observeOn(Schedulers.io())
+                .map { conversationRepo.getTrashedConversationIds() }
+                .filter { ids -> ids.isNotEmpty() }
+                .autoDisposable(view.scope())
+                .subscribe { ids ->
+                    deleteConversations.execute(ids)
                 }
 
         view.renameConversationIntent
@@ -565,7 +645,10 @@ class MainViewModel @Inject constructor(
                                 view.showArchivedSnackbar(1, true)
                             }
                         Preferences.SWIPE_ACTION_DELETE ->
-                            view.showDeleteDialog(listOf(threadId))
+                            markTrashed.execute(listOf(threadId)) {
+                                lastTrashedThreadIds = listOf(threadId)
+                                view.showTrashedSnackbar(1, true)
+                            }
                         Preferences.SWIPE_ACTION_BLOCK ->
                             view.showBlockingDialog(listOf(threadId), true)
                         Preferences.SWIPE_ACTION_CALL -> {
@@ -587,6 +670,15 @@ class MainViewModel @Inject constructor(
                 .subscribe {
                     markUnarchived.execute(lastArchivedThreadIds.toList())
                     lastArchivedThreadIds = listOf()
+                }
+
+        view.undoTrashIntent
+                .autoDisposable(view.scope())
+                .subscribe {
+                    if (lastTrashedThreadIds.isNotEmpty()) {
+                        markUntrashed.execute(lastTrashedThreadIds.toList())
+                        lastTrashedThreadIds = listOf()
+                    }
                 }
 
         view.snackbarButtonIntent

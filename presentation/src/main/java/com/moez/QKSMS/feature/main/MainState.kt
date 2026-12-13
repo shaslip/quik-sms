@@ -34,7 +34,8 @@ data class MainState(
     val notificationPermission: Boolean = true,
     val notificationPermissionHintDismissed: Boolean = false,
     val scheduledConversationIds: Set<Long> = emptySet(),
-    val unreadBlockedCount: Int = 0
+    val unreadBlockedCount: Int = 0,
+    val trashedCount: Int = 0
 )
 
 sealed class MainPage
@@ -56,6 +57,11 @@ data class Archived(
     val addContact: Boolean = false,
     val markPinned: Boolean = true,
     val markRead: Boolean = false,
+    val data: RealmResults<Conversation>? = null,
+    val selected: Int = 0
+) : MainPage()
+
+data class Trash(
     val data: RealmResults<Conversation>? = null,
     val selected: Int = 0
 ) : MainPage()

@@ -70,6 +70,7 @@ class SendNewMessage @Inject constructor(
         .doOnNext { threadIds ->
             conversationRepo.updateConversations(threadIds)
             conversationRepo.markUnarchived(threadIds)
+            conversationRepo.markUntrashed(threadIds)
 
             AndroidSchedulers.mainThread().scheduleDirect {
                 threadIds.forEach { shortcutManager.getOrCreateShortcut(it) }

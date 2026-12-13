@@ -26,6 +26,8 @@ import dev.octoshrimpy.quik.common.Navigator
 import dev.octoshrimpy.quik.common.base.QkPresenter
 import dev.octoshrimpy.quik.interactor.DeleteConversations
 import dev.octoshrimpy.quik.interactor.MarkRead
+import dev.octoshrimpy.quik.interactor.MarkTrashed
+import dev.octoshrimpy.quik.interactor.MarkUntrashed
 import dev.octoshrimpy.quik.repository.ConversationRepository
 import io.reactivex.android.schedulers.AndroidSchedulers
 import io.reactivex.schedulers.Schedulers
@@ -36,10 +38,14 @@ class BlockedMessagesPresenter @Inject constructor(
     private val blockingClient: BlockingClient,
     private val deleteConversations: DeleteConversations,
     private val markRead: MarkRead,
+    private val markTrashed: MarkTrashed,
+    private val markUntrashed: MarkUntrashed,
     private val navigator: Navigator
 ) : QkPresenter<BlockedMessagesView, BlockedMessagesState>(BlockedMessagesState(
         data = conversationRepo.getBlockedConversationsAsync()
 )) {
+
+    private var lastTrashedThreadIds = listOf<Long>()
 
     override fun bindIntents(view: BlockedMessagesView) {
         super.bindIntents(view)
@@ -70,7 +76,10 @@ class BlockedMessagesPresenter @Inject constructor(
                             view.clearSelection()
                         }
                         R.id.delete -> {
-                            view.showDeleteDialog(conversations)
+                            lastTrashedThreadIds = conversations.toList()
+                            markTrashed.execute(lastTrashedThreadIds)
+                            view.showTrashedSnackbar(lastTrashedThreadIds.size)
+                            view.clearSelection()
                         }
                     }
 
@@ -83,6 +92,15 @@ class BlockedMessagesPresenter @Inject constructor(
                 .subscribe { conversations ->
                     deleteConversations.execute(conversations)
                     view.clearSelection()
+                }
+
+        view.undoTrashIntent
+                .autoDisposable(view.scope())
+                .subscribe {
+                    if (lastTrashedThreadIds.isNotEmpty()) {
+                        markUntrashed.execute(lastTrashedThreadIds)
+                        lastTrashedThreadIds = listOf()
+                    }
                 }
 
         view.conversationClicks

@@ -1,5 +1,13 @@
 [
   {
+    "versionCode": 2248,
+    "versionName": "4.3.16",
+    "added": [
+      "Add a Trash folder in the navigation drawer with immediate move-to-Trash + Undo, Restore, Empty trash, auto-restore with full history on new messages, and 30-day automatic permanent deletion",
+      "Support multi-selecting inline messages and attachments inside a conversation by long-pressing any bubble and tapping additional messages to permanently delete them at once"
+    ]
+  },
+  {
     "versionCode": 2247,
     "versionName": "4.3.15",
     "added": [

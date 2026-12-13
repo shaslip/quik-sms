@@ -96,6 +96,12 @@
         app:showAsAction="ifRoom" />
 
     <item
+        android:id="@+id/save"
+        android:title="@string/menu_mms_part_save"
+        android:visible="false"
+        app:showAsAction="never" />
+
+    <item
         android:id="@+id/previous"
         android:icon="@drawable/ic_keyboard_arrow_up_black_24dp"
         android:title="@string/compose_menu_previous"

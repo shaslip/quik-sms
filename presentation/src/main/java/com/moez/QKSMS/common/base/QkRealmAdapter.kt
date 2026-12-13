@@ -94,6 +94,10 @@ abstract class QkRealmAdapter<T : RealmModel, VH : QkViewHolder> : RealmRecycler
         return selection.contains(id)
     }
 
+    fun hasSelection(): Boolean {
+        return selection.isNotEmpty()
+    }
+
     fun clearSelection() {
         selection.clear()
         selectionChanges.onNext(selection)

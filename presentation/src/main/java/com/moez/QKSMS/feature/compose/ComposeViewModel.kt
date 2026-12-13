@@ -584,6 +584,28 @@ class ComposeViewModel @Inject constructor(
                 view.clearSelection()
             }
 
+        // save attachments from selected message(s)
+        view.optionsItemIntent
+            .filter { it == R.id.save }
+            .filter { permissionManager.hasStorage().also { if (!it) view.requestStoragePermission() } }
+            .withLatestFrom(view.messagesSelectedIntent) { _, messageIds -> messageIds }
+            .autoDisposable(view.scope())
+            .subscribe { messageIds ->
+                val partIds = messageIds
+                    .mapNotNull(messageRepo::getMessage)
+                    .flatMap { msg -> msg.parts.filter { !it.isSmil() && !it.isText() }.map { it.id } }
+                if (partIds.isNotEmpty()) {
+                    partIds.forEachIndexed { index, partId ->
+                        saveImage.execute(partId) {
+                            if (index == partIds.lastIndex) {
+                                context.makeToast(R.string.gallery_toast_saved)
+                            }
+                        }
+                    }
+                }
+                view.clearSelection()
+            }
+
         // Show the previous search result
         view.optionsItemIntent
                 .filter { it == R.id.previous }
@@ -714,11 +736,11 @@ class ComposeViewModel @Inject constructor(
         // Update the State when the message selected count changes
         view.messagesSelectedIntent
                 .map { selectedMessageIds ->
-                    Pair(
+                    val selectedMessages = selectedMessageIds.mapNotNull(messageRepo::getMessage)
+                    Triple(
                         selectedMessageIds.size,
-                        selectedMessageIds.any {
-                            messageRepo.getMessage(it)?.hasNonWhitespaceText() ?: false
-                        }
+                        selectedMessages.any { it.hasNonWhitespaceText() },
+                        selectedMessages.any { msg -> msg.parts.any { !it.isSmil() && !it.isText() } }
                     )
                 }
                 .autoDisposable(view.scope())
@@ -727,6 +749,7 @@ class ComposeViewModel @Inject constructor(
                         copy(
                             selectedMessages = it.first,
                             selectedMessagesHaveText = it.second,
+                            selectedMessagesHaveAttachments = it.third,
                             editingMode = false
                         )
                     }

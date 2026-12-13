@@ -99,6 +99,7 @@ class MainActivity : QkThemedActivity(), MainView {
                 backPressedSubject,
                 binding.drawer.inbox.clicks().map { NavItem.INBOX },
                 binding.drawer.archived.clicks().map { NavItem.ARCHIVED },
+                binding.drawer.trash.clicks().map { NavItem.TRASH },
                 binding.drawer.backup.clicks().map { NavItem.BACKUP },
                 binding.drawer.scheduled.clicks().map { NavItem.SCHEDULED },
                 binding.drawer.blocking.clicks().map { NavItem.BLOCKING },
@@ -111,10 +112,12 @@ class MainActivity : QkThemedActivity(), MainView {
     override val optionsItemIntent: Subject<Int> = PublishSubject.create()
     override val conversationsSelectedIntent by lazy { conversationsAdapter.selectionChanges }
     override val confirmDeleteIntent: Subject<List<Long>> = PublishSubject.create()
+    override val confirmEmptyTrashIntent: Subject<Unit> = PublishSubject.create()
     override val renameConversationIntent: Subject<String> = PublishSubject.create()
     override val swipeConversationIntent by lazy { itemTouchCallback.swipes }
     override val changelogMoreIntent by lazy { changelogDialog.moreClicks }
     override val undoArchiveIntent: Subject<Unit> = PublishSubject.create()
+    override val undoTrashIntent: Subject<Unit> = PublishSubject.create()
     override val snackbarButtonIntent: Subject<Unit> = PublishSubject.create()
     override val snackbarDismissIntent: Subject<Unit> = PublishSubject.create()
     override val viewBlockedMessagesIntent by lazy { binding.blockedBannerView.clicks() }
@@ -187,6 +190,7 @@ class MainActivity : QkThemedActivity(), MainView {
                         .let { tintList ->
                             binding.drawer.inboxIcon.imageTintList = tintList
                             binding.drawer.archivedIcon.imageTintList = tintList
+                            binding.drawer.trashIcon.imageTintList = tintList
                         }
 
                 // Miscellaneous views
@@ -237,6 +241,7 @@ class MainActivity : QkThemedActivity(), MainView {
         val selectedConversations = when (state.page) {
             is Inbox -> state.page.selected
             is Archived -> state.page.selected
+            is Trash -> state.page.selected
             else -> 0
         }
 
@@ -253,19 +258,23 @@ class MainActivity : QkThemedActivity(), MainView {
                 state.page is Inbox && selectedConversations != 0
             findItem(R.id.unarchive)?.isVisible =
                 state.page is Archived && selectedConversations != 0
+            findItem(R.id.restore)?.isVisible =
+                state.page is Trash && selectedConversations != 0
+            findItem(R.id.empty_trash)?.isVisible =
+                state.page is Trash && selectedConversations == 0 && state.trashedCount > 0
             findItem(R.id.delete)?.isVisible = selectedConversations != 0
-            findItem(R.id.add)?.isVisible = addContact && selectedConversations != 0
-            findItem(R.id.pin)?.isVisible = markPinned && selectedConversations != 0
-            findItem(R.id.unpin)?.isVisible = !markPinned && selectedConversations != 0
-            findItem(R.id.read)?.isVisible = ( markRead && selectedConversations != 0 ) ||
-                    selectedConversations > 1
-            findItem(R.id.unread)?.isVisible = ( !markRead && selectedConversations != 0 ) ||
-                    selectedConversations > 1
-            findItem(R.id.block)?.isVisible = selectedConversations != 0
-            findItem(R.id.rename)?.isVisible = selectedConversations == 1
+            findItem(R.id.add)?.isVisible = state.page !is Trash && addContact && selectedConversations != 0
+            findItem(R.id.pin)?.isVisible = state.page !is Trash && markPinned && selectedConversations != 0
+            findItem(R.id.unpin)?.isVisible = state.page !is Trash && !markPinned && selectedConversations != 0
+            findItem(R.id.read)?.isVisible = state.page !is Trash && (( markRead && selectedConversations != 0 ) ||
+                    selectedConversations > 1)
+            findItem(R.id.unread)?.isVisible = state.page !is Trash && (( !markRead && selectedConversations != 0 ) ||
+                    selectedConversations > 1)
+            findItem(R.id.block)?.isVisible = state.page !is Trash && selectedConversations != 0
+            findItem(R.id.rename)?.isVisible = state.page !is Trash && selectedConversations == 1
         }
 
-        binding.blockedBanner.isVisible = state.unreadBlockedCount > 0
+        binding.blockedBanner.isVisible = state.unreadBlockedCount > 0 && state.page !is Trash
         if (state.unreadBlockedCount > 0) {
             binding.blockedBannerText.text = resources.getQuantityString(
                 R.plurals.main_blocked_messages_banner,
@@ -276,7 +285,7 @@ class MainActivity : QkThemedActivity(), MainView {
 
         binding.compose.setVisible(state.page is Inbox || state.page is Archived)
         conversationsAdapter.emptyView = binding.empty.takeIf {
-            state.page is Inbox || state.page is Archived
+            state.page is Inbox || state.page is Archived || state.page is Trash
         }
         searchAdapter.emptyView = binding.empty.takeIf { state.page is Searching }
 
@@ -312,11 +321,23 @@ class MainActivity : QkThemedActivity(), MainView {
                 binding.empty.setText(R.string.archived_empty_text)
             }
 
-            else -> {}
+            is Trash -> {
+                showBackButton(state.page.selected > 0)
+                title = when (state.page.selected != 0) {
+                    true -> getString(R.string.main_title_selected, state.page.selected)
+                    false -> getString(R.string.title_trash)
+                }
+                if (binding.recyclerView.adapter !== conversationsAdapter)
+                    binding.recyclerView.adapter = conversationsAdapter
+                conversationsAdapter.updateData(state.page.data)
+                itemTouchHelper.attachToRecyclerView(null)
+                binding.empty.setText(R.string.trash_empty_text)
+            }
         }
 
         binding.drawer.inbox.isActivated = state.page is Inbox
         binding.drawer.archived.isActivated = state.page is Archived
+        binding.drawer.trash.isActivated = state.page is Trash
 
         if (binding.drawerLayout.isDrawerOpen(GravityCompat.START) && !state.drawerOpen)
             binding.drawerLayout.closeDrawer(GravityCompat.START)
@@ -439,15 +460,24 @@ class MainActivity : QkThemedActivity(), MainView {
 
     override fun showDeleteDialog(conversations: List<Long>) {
         AlertDialog.Builder(this)
-            .setTitle(R.string.dialog_delete_title)
+            .setTitle(R.string.dialog_delete_forever_title)
             .setMessage(
                 resources.getQuantityString(
-                    R.plurals.dialog_delete_message,
+                    R.plurals.dialog_delete_forever_message,
                     conversations.size,
                     conversations.size
                 )
             )
             .setPositiveButton(R.string.button_delete) { _, _ -> confirmDeleteIntent.onNext(conversations) }
+            .setNegativeButton(R.string.button_cancel, null)
+            .show()
+    }
+
+    override fun showEmptyTrashDialog() {
+        AlertDialog.Builder(this)
+            .setTitle(R.string.dialog_empty_trash_title)
+            .setMessage(R.string.dialog_empty_trash_message)
+            .setPositiveButton(R.string.button_empty_trash) { _, _ -> confirmEmptyTrashIntent.onNext(Unit) }
             .setNegativeButton(R.string.button_cancel, null)
             .show()
     }
@@ -477,6 +507,24 @@ class MainActivity : QkThemedActivity(), MainView {
         ).let {
             it.setAction(R.string.button_undo) { undoArchiveIntent.onNext(Unit) }
             it.setActionTextColor(colors.theme().theme)
+            it.show()
+        }
+
+    override fun showTrashedSnackbar(countConversationsTrashed: Int, isTrashing: Boolean) =
+        Snackbar.make(
+            binding.drawerLayout,
+            if (isTrashing) {
+                resources.getQuantityString(R.plurals.toast_trashed, countConversationsTrashed, countConversationsTrashed)
+            } else {
+                resources.getQuantityString(R.plurals.toast_restored, countConversationsTrashed, countConversationsTrashed)
+            },
+            if (isTrashing && countConversationsTrashed >= 10) Snackbar.LENGTH_INDEFINITE
+            else Snackbar.LENGTH_LONG
+        ).let {
+            if (isTrashing) {
+                it.setAction(R.string.button_undo) { undoTrashIntent.onNext(Unit) }
+                it.setActionTextColor(colors.theme().theme)
+            }
             it.show()
         }
 

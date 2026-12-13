@@ -28,6 +28,8 @@ open class Conversation(
     @Index var archived: Boolean = false,
     @Index var blocked: Boolean = false,
     @Index var pinned: Boolean = false,
+    @Index var trashed: Boolean = false,
+    var trashedAt: Long = 0,
     var recipients: RealmList<Recipient> = RealmList(),
     var lastMessage: Message? = null,
     var draft: String = "",
@@ -48,6 +50,10 @@ open class Conversation(
 
     fun getTitle(): String {
         return name.takeIf { it.isNotBlank() } ?: recipients.joinToString { recipient -> recipient.getDisplayName() }
+    }
+
+    companion object {
+        const val TRASH_RETENTION_DAYS = 30
     }
 
 }

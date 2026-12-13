@@ -140,7 +140,7 @@ class ConversationItemTouchCallback @Inject constructor(
 
         // This will trigger the animation back to neutral state
         val action = if (direction == ItemTouchHelper.RIGHT) rightAction else leftAction
-        if (action != Preferences.SWIPE_ACTION_ARCHIVE) {
+        if (action != Preferences.SWIPE_ACTION_ARCHIVE && action != Preferences.SWIPE_ACTION_DELETE) {
             adapter?.notifyItemChanged(viewHolder.adapterPosition)
         }
     }

@@ -27,6 +27,7 @@ import android.view.View
 import android.view.ViewGroup
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.widget.Toolbar
+import com.google.android.material.snackbar.Snackbar
 import dev.octoshrimpy.quik.R
 import dev.octoshrimpy.quik.common.base.QkController
 import dev.octoshrimpy.quik.common.util.Colors
@@ -48,6 +49,7 @@ class BlockedMessagesController : QkController<BlockedMessagesControllerBinding,
     override val conversationClicks by lazy { blockedMessagesAdapter.clicks }
     override val selectionChanges by lazy { blockedMessagesAdapter.selectionChanges }
     override val confirmDeleteIntent: Subject<List<Long>> = PublishSubject.create()
+    override val undoTrashIntent: Subject<Unit> = PublishSubject.create()
     override val backClicked: Subject<Unit> = PublishSubject.create()
 
     @Inject lateinit var blockedMessagesAdapter: BlockedMessagesAdapter
@@ -123,6 +125,18 @@ class BlockedMessagesController : QkController<BlockedMessagesControllerBinding,
                 .setPositiveButton(R.string.button_delete) { _, _ -> confirmDeleteIntent.onNext(conversations) }
                 .setNegativeButton(R.string.button_cancel, null)
                 .show()
+    }
+
+    override fun showTrashedSnackbar(count: Int) {
+        Snackbar.make(
+            binding.root,
+            context.resources.getQuantityString(R.plurals.toast_trashed, count, count),
+            if (count >= 10) Snackbar.LENGTH_INDEFINITE else Snackbar.LENGTH_LONG
+        ).apply {
+            setAction(R.string.button_undo) { undoTrashIntent.onNext(Unit) }
+            setActionTextColor(colors.theme().theme)
+            show()
+        }
     }
 
     override fun goBack() {

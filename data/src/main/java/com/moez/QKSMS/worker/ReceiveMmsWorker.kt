@@ -211,6 +211,12 @@ class ReceiveMmsWorker(appContext: Context, workerParams: WorkerParameters)
                             conversationRepo.getOrCreateConversation(message.threadId)
                                 ?: return Result.failure(inputData)
 
+                        // restore conversation from trash with full history when a new message arrives
+                        if (conversation.trashed) {
+                            Timber.v("conversation untrashed on new incoming mms")
+                            conversationRepo.markUntrashed(listOf(conversation.id))
+                        }
+
                         // don't notify (continue) for blocked conversations
                         if (conversation.blocked) {
                             Timber.v("no notifications for blocked")

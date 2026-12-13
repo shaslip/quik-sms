@@ -103,6 +103,8 @@ class SyncRepositoryImpl @Inject constructor(
                         .or()
                         .equalTo("pinned", true)
                         .or()
+                        .equalTo("trashed", true)
+                        .or()
                         .isNotEmpty("name")
                         .or()
                         .isNotNull("blockingClient")
@@ -191,6 +193,8 @@ class SyncRepositoryImpl @Inject constructor(
                                     archived = persistedConversation.archived
                                     blocked = persistedConversation.blocked
                                     pinned = persistedConversation.pinned
+                                    trashed = persistedConversation.trashed
+                                    trashedAt = persistedConversation.trashedAt
                                     name = persistedConversation.name
                                     blockingClient = persistedConversation.blockingClient
                                     blockReason = persistedConversation.blockReason

@@ -34,6 +34,7 @@ import dev.octoshrimpy.quik.feature.conversationinfo.ConversationInfoItem.Conver
 import dev.octoshrimpy.quik.feature.conversationinfo.ConversationInfoItem.ConversationInfoRecipient
 import dev.octoshrimpy.quik.interactor.DeleteConversations
 import dev.octoshrimpy.quik.interactor.MarkArchived
+import dev.octoshrimpy.quik.interactor.MarkTrashed
 import dev.octoshrimpy.quik.interactor.MarkUnarchived
 import dev.octoshrimpy.quik.interactor.MarkUnread
 import dev.octoshrimpy.quik.manager.PermissionManager
@@ -57,6 +58,7 @@ class ConversationInfoPresenter @Inject constructor(
     private val deleteConversations: DeleteConversations,
     private val markUnread: MarkUnread,
     private val markArchived: MarkArchived,
+    private val markTrashed: MarkTrashed,
     private val markUnarchived: MarkUnarchived,
     private val navigator: Navigator,
     private val externalNavigator: ExternalNavigator,
@@ -81,6 +83,7 @@ class ConversationInfoPresenter @Inject constructor(
                 .subscribe(conversation::onNext)
 
         disposables += markArchived
+        disposables += markTrashed
         disposables += markUnarchived
         disposables += deleteConversations
 
@@ -187,13 +190,26 @@ class ConversationInfoPresenter @Inject constructor(
                 .autoDisposable(view.scope())
                 .subscribe { conversation -> view.showBlockingDialog(listOf(conversation.id), !conversation.blocked) }
 
-        // Show the delete confirmation dialog
+        // Move conversation to Trash immediately (or confirm permanent delete if already in Trash)
         view.deleteClicks()
-                .filter { permissionManager.isDefaultSms().also { if (!it) view.requestDefaultSms() } }
+                .withLatestFrom(conversation) { _, conversation -> conversation }
                 .autoDisposable(view.scope())
-                .subscribe { view.showDeleteDialog() }
+                .subscribe { conversation ->
+                    if (conversation.trashed) {
+                        if (!permissionManager.isDefaultSms()) {
+                            view.requestDefaultSms()
+                        } else {
+                            view.showDeleteDialog()
+                        }
+                    } else {
+                        val id = conversation.id
+                        markTrashed.execute(listOf(id)) {
+                            navigator.showMainActivity(trashedThreadId = id)
+                        }
+                    }
+                }
 
-        // Delete the conversation
+        // Permanently delete the conversation when already in Trash
         view.confirmDelete()
                 .withLatestFrom(conversation) { _, conversation -> conversation }
                 .autoDisposable(view.scope())

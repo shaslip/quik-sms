@@ -42,8 +42,12 @@ import javax.inject.Singleton
 class Navigator @Inject constructor(
     context: Context
 ) : QkNavigator(context) {
-    fun showMainActivity() {
-        startActivity(Intent(context, MainActivity::class.java))
+    fun showMainActivity(trashedThreadId: Long = 0L) {
+        val intent = Intent(context, MainActivity::class.java)
+        if (trashedThreadId > 0L) {
+            intent.putExtra("trashedThreadId", trashedThreadId)
+        }
+        startActivity(intent)
     }
 
     fun showCompose(body: String? = null, attachments: List<Uri>? = null, mode: String? = null) {

@@ -27,12 +27,12 @@ import android.text.Layout
 import android.text.Spannable
 import android.text.SpannableString
 import android.text.SpannableStringBuilder
-import android.text.method.LinkMovementMethod
 import android.text.style.ClickableSpan
 import android.text.style.StyleSpan
 import android.text.style.URLSpan
 import android.text.util.Linkify
 import android.view.LayoutInflater
+import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.widget.ImageView
@@ -110,6 +110,21 @@ class MessagesAdapter @Inject constructor(
         private const val VIEW_TYPE_SCHEDULED_OUT = 2
 
         private const val MAX_MESSAGE_DISPLAY_LENGTH = 5000
+
+        internal enum class BubbleTapAction {
+            TOGGLE_SELECTION,
+            OPEN_LINK,
+            TOGGLE_STATUS
+        }
+
+        internal fun resolveBubbleTapAction(
+            hasSelection: Boolean,
+            hasClickedSpan: Boolean
+        ): BubbleTapAction = when {
+            hasSelection -> BubbleTapAction.TOGGLE_SELECTION
+            hasClickedSpan -> BubbleTapAction.OPEN_LINK
+            else -> BubbleTapAction.TOGGLE_STATUS
+        }
     }
 
     // click events passed back to compose view model
@@ -306,8 +321,11 @@ class MessagesAdapter @Inject constructor(
         // register recycler view with compose activity for context menus
         partContextMenuRegistrar.onNext(parts)
 
+        var lastBodyTouchX = 0f
+        var lastBodyTouchY = 0f
+
         return QkViewHolder(view).apply {
-            view.setOnClickListener {
+            val handleMessageTap = {
                 getItem(adapterPosition)?.let {
                     when (toggleSelection(it.id, false)) {
                         true -> view.isActivated = isSelected(it.id)
@@ -318,11 +336,43 @@ class MessagesAdapter @Inject constructor(
                     }
                 }
             }
-            view.setOnLongClickListener {
+            val handleMessageLongPress = {
                 getItem(adapterPosition)?.let {
                     toggleSelection(it.id)
                     view.isActivated = isSelected(it.id)
                 }
+            }
+
+            view.setOnClickListener { handleMessageTap() }
+            view.setOnLongClickListener {
+                handleMessageLongPress()
+                true
+            }
+
+            body.setOnTouchListener { _, event ->
+                if (event.action == MotionEvent.ACTION_DOWN || event.action == MotionEvent.ACTION_UP) {
+                    lastBodyTouchX = event.x
+                    lastBodyTouchY = event.y
+                }
+                false
+            }
+            body.setOnClickListener {
+                val item = getItem(adapterPosition) ?: return@setOnClickListener
+                val clickedSpan = if (hasSelection()) null else findClickableSpanAt(body, lastBodyTouchX, lastBodyTouchY)
+                when (resolveBubbleTapAction(hasSelection(), clickedSpan != null)) {
+                    BubbleTapAction.TOGGLE_SELECTION -> {
+                        toggleSelection(item.id, false)
+                        view.isActivated = isSelected(item.id)
+                    }
+                    BubbleTapAction.OPEN_LINK -> clickedSpan?.onClick(body)
+                    BubbleTapAction.TOGGLE_STATUS -> {
+                        expanded[item.id] = status.visibility != View.VISIBLE
+                        notifyItemChanged(adapterPosition)
+                    }
+                }
+            }
+            body.setOnLongClickListener {
+                handleMessageLongPress()
                 true
             }
         }
@@ -510,26 +560,25 @@ class MessagesAdapter @Inject constructor(
         )
 
         val spanString = SpannableStringBuilder(displayText)
+        val linkMask = Linkify.WEB_URLS or Linkify.EMAIL_ADDRESSES or Linkify.PHONE_NUMBERS
+        body.autoLinkMask = 0
+        body.linksClickable = false
+        body.movementMethod = null
 
         when (prefs.messageLinkHandling.get()) {
-            Preferences.MESSAGE_LINK_HANDLING_BLOCK -> body.autoLinkMask = 0
+            Preferences.MESSAGE_LINK_HANDLING_BLOCK -> Unit
             Preferences.MESSAGE_LINK_HANDLING_ASK -> {
                 //  manually handle link clicks if user has set to ask before opening links
-                body.apply {
-                    isClickable = false
-                    linksClickable = false
-                    movementMethod = LinkMovementMethod.getInstance()
-
-                    Linkify.addLinks(spanString, autoLinkMask)
-                }
+                Linkify.addLinks(spanString, linkMask)
 
                 spanString.apply {
                     for (span in getSpans(0, length, URLSpan::class.java)) {
+                        val url = span.url
                         // set handler for when user touches a link into new span
                         setSpan(
                             object : ClickableSpan() {
                                 override fun onClick(widget: View) {
-                                    messageLinkClicks.onNext(span.url.toUri())
+                                    messageLinkClicks.onNext(url.toUri())
                                 }
                             },
                             getSpanStart(span),
@@ -542,7 +591,7 @@ class MessagesAdapter @Inject constructor(
                     }
                 }
             }
-            else -> body.movementMethod = LinkMovementMethod.getInstance()
+            else -> Linkify.addLinks(spanString, linkMask)
         }
 
         body.apply {
@@ -563,6 +612,17 @@ class MessagesAdapter @Inject constructor(
         // Bind the parts
         parts.adapter = partsAdapterProvider.get().apply {
             this.theme = theme
+            onMessageSelectionTap = {
+                val handled = toggleSelection(message.id, false)
+                if (handled) {
+                    holder.itemView.isActivated = isSelected(message.id)
+                }
+                handled
+            }
+            onMessageSelectionLongPress = {
+                toggleSelection(message.id)
+                holder.itemView.isActivated = isSelected(message.id)
+            }
             setData(message, previous, next, holder, audioState)
             contextMenuValue = message.id
             clicks.subscribe(partClicks)    // part clicks gets passed back to compose view model
@@ -697,6 +757,18 @@ class MessagesAdapter @Inject constructor(
     fun expandMessages(messageIds: List<Long>, expand: Boolean) {
         messageIds.forEach { expanded[it] = expand }
         notifyDataSetChanged()
+    }
+
+    private fun findClickableSpanAt(textView: TextView, touchX: Float, touchY: Float): ClickableSpan? {
+        val spanned = textView.text as? Spannable ?: return null
+        val layout = textView.layout ?: return null
+        val x = (touchX - textView.totalPaddingLeft + textView.scrollX).toInt()
+        val y = (touchY - textView.totalPaddingTop + textView.scrollY).toInt()
+        if (y < 0 || y >= layout.height) return null
+        val line = layout.getLineForVertical(y)
+        if (x < layout.getLineLeft(line) || x > layout.getLineRight(line)) return null
+        val offset = layout.getOffsetForHorizontal(line, x.toFloat())
+        return spanned.getSpans(offset, offset, ClickableSpan::class.java).firstOrNull()
     }
 
     /**

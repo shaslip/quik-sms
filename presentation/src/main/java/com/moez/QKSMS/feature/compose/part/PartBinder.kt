@@ -29,6 +29,9 @@ abstract class PartBinder {
 
     val clicks: Subject<Long> = PublishSubject.create()
 
+    var onMessageSelectionTap: (() -> Boolean)? = null
+    var onMessageSelectionLongPress: (() -> Unit)? = null
+
     abstract val partLayout: Int
 
     abstract var theme: Colors.Theme

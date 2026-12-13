@@ -70,6 +70,7 @@ class ConversationRepositoryImpl @Inject constructor(
         return realm
             .where(Conversation::class.java)
             .notEqualTo("id", 0L)
+            .equalTo("trashed", false)
             .equalTo("archived", archived)
             .equalTo("blocked", false)
             .isNotEmpty("recipients")
@@ -108,6 +109,7 @@ class ConversationRepositoryImpl @Inject constructor(
                     System.currentTimeMillis() - TimeUnit.DAYS.toMillis(7)
                 )
                 .endGroup()
+                .equalTo("trashed", false)
                 .equalTo("archived", false)
                 .equalTo("blocked", false)
                 .isNotEmpty("recipients")
@@ -148,6 +150,7 @@ class ConversationRepositoryImpl @Inject constructor(
             .where(Conversation::class.java)
             .notEqualTo("id", 0L)
             .isNotNull("lastMessage")
+            .equalTo("trashed", false)
             .equalTo("blocked", false)
             .isNotEmpty("recipients")
             .sort("pinned", Sort.DESCENDING, "lastMessage.date", Sort.DESCENDING)
@@ -180,6 +183,7 @@ class ConversationRepositoryImpl @Inject constructor(
     override fun getBlockedConversations(): RealmResults<Conversation> =
         Realm.getDefaultInstance()
             .where(Conversation::class.java)
+            .equalTo("trashed", false)
             .equalTo("blocked", true)
             .sort(
                 arrayOf("lastMessage.date"),
@@ -190,6 +194,7 @@ class ConversationRepositoryImpl @Inject constructor(
     override fun getBlockedConversationsAsync(): RealmResults<Conversation> =
         Realm.getDefaultInstance()
             .where(Conversation::class.java)
+            .equalTo("trashed", false)
             .equalTo("blocked", true)
             .sort(
                 arrayOf("lastMessage.date"),
@@ -197,9 +202,47 @@ class ConversationRepositoryImpl @Inject constructor(
             )
             .findAllAsync()
 
+    override fun getTrashedConversations(): RealmResults<Conversation> =
+        Realm.getDefaultInstance()
+            .where(Conversation::class.java)
+            .notEqualTo("id", 0L)
+            .equalTo("trashed", true)
+            .isNotEmpty("recipients")
+            .sort(
+                arrayOf("trashedAt", "lastMessage.date"),
+                arrayOf(Sort.DESCENDING, Sort.DESCENDING)
+            )
+            .findAllAsync()
+
+    override fun getTrashedConversationIds(): List<Long> =
+        Realm.getDefaultInstance().use { realm ->
+            realm.refresh()
+            realm.where(Conversation::class.java)
+                .notEqualTo("id", 0L)
+                .equalTo("trashed", true)
+                .findAll()
+                .map { it.id }
+        }
+
+    override fun getExpiredTrashedThreadIds(maxAgeDays: Int): List<Long> {
+        if (maxAgeDays <= 0) return emptyList()
+        val cutoff = computeTrashExpiryCutoff(System.currentTimeMillis(), maxAgeDays)
+        return Realm.getDefaultInstance().use { realm ->
+            realm.refresh()
+            realm.where(Conversation::class.java)
+                .notEqualTo("id", 0L)
+                .equalTo("trashed", true)
+                .greaterThan("trashedAt", 0L)
+                .lessThanOrEqualTo("trashedAt", cutoff)
+                .findAll()
+                .map { it.id }
+        }
+    }
+
     override fun getUnreadBlockedMessageCount(): Observable<Int> {
         val realm = Realm.getDefaultInstance()
         val blockedConversations = realm.where(Conversation::class.java)
+            .equalTo("trashed", false)
             .equalTo("blocked", true)
             .findAllAsync()
             .asObservable()
@@ -225,6 +268,7 @@ class ConversationRepositoryImpl @Inject constructor(
         Realm.getDefaultInstance().use { realm ->
             realm.refresh()
             val blockedIds = realm.where(Conversation::class.java)
+                .equalTo("trashed", false)
                 .equalTo("blocked", true)
                 .findAll()
                 .map { it.id }
@@ -275,6 +319,7 @@ class ConversationRepositoryImpl @Inject constructor(
             Realm.getDefaultInstance()
                 .where(Conversation::class.java)
                 .notEqualTo("id", 0L)
+                .equalTo("trashed", false)
                 .equalTo("archived", archived)
                 .equalTo("blocked", false)
                 .equalTo("lastMessage.seen", false)
@@ -292,6 +337,7 @@ class ConversationRepositoryImpl @Inject constructor(
             Realm.getDefaultInstance()
                 .where(Conversation::class.java)
                 .notEqualTo("id", 0L)
+                .equalTo("trashed", false)
                 .equalTo("archived", archived)
                 .equalTo("blocked", false)
                 .equalTo("lastMessage.read", false)
@@ -329,6 +375,7 @@ class ConversationRepositoryImpl @Inject constructor(
                 .sort("lastMessage.date", Sort.DESCENDING)
                 .notEqualTo("id", 0L)
                 .isNotNull("lastMessage")
+                .equalTo("trashed", false)
                 .equalTo("archived", false)
                 .equalTo("blocked", false)
                 .isNotEmpty("recipients")
@@ -506,6 +553,52 @@ class ConversationRepositoryImpl @Inject constructor(
                 }
             }
         }
+
+    override fun markTrashed(vararg threadIds: Long) =
+        Realm.getDefaultInstance().use { realm ->
+            realm.refresh()
+            val conversations = realm.where(Conversation::class.java)
+                .anyOf("id", threadIds)
+                .findAll()
+            val now = System.currentTimeMillis()
+
+            realm.executeTransaction {
+                conversations.forEach { conversation ->
+                    conversation.trashed = true
+                    conversation.trashedAt = now
+                    conversation.pinned = false
+                }
+            }
+        }
+
+    override fun markUntrashed(threadIds: Collection<Long>) =
+        Realm.getDefaultInstance().use { realm ->
+            realm.refresh()
+            val conversations = realm.where(Conversation::class.java)
+                .anyOf("id", threadIds.toLongArray())
+                .findAll()
+
+            realm.executeTransaction {
+                conversations.forEach { conversation ->
+                    conversation.trashed = false
+                    conversation.trashedAt = 0L
+                    conversation.archived = false
+                }
+            }
+        }
+
+    companion object {
+        internal fun computeTrashExpiryCutoff(nowMillis: Long, maxAgeDays: Int): Long =
+            nowMillis - TimeUnit.DAYS.toMillis(maxAgeDays.toLong())
+
+        internal fun isConversationTrashExpired(
+            trashed: Boolean,
+            trashedAt: Long,
+            nowMillis: Long,
+            maxAgeDays: Int = Conversation.TRASH_RETENTION_DAYS
+        ): Boolean = trashed && maxAgeDays > 0 && trashedAt > 0L &&
+                trashedAt <= computeTrashExpiryCutoff(nowMillis, maxAgeDays)
+    }
 
     override fun deleteConversations(vararg threadIds: Long) {
         Realm.getDefaultInstance().use { realm ->

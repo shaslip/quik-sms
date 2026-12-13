@@ -37,7 +37,7 @@ class QkRealmMigration @Inject constructor(
 ) : RealmMigration {
 
     companion object {
-        const val SCHEMA_VERSION: Long = 15
+        const val SCHEMA_VERSION: Long = 16
     }
 
     @SuppressLint("ApplySharedPref")
@@ -298,6 +298,27 @@ class QkRealmMigration @Inject constructor(
             }
 
             version ++
+        }
+
+        if (version == 15L) {
+            val conversationSchema = realm.schema.get("Conversation")
+            if (conversationSchema?.hasField("trashed") == false) {
+                conversationSchema.addField(
+                    "trashed",
+                    Boolean::class.java,
+                    FieldAttribute.REQUIRED,
+                    FieldAttribute.INDEXED
+                )
+            }
+            if (conversationSchema?.hasField("trashedAt") == false) {
+                conversationSchema.addField(
+                    "trashedAt",
+                    Long::class.java,
+                    FieldAttribute.REQUIRED
+                )
+            }
+
+            version++
         }
 
         check(version >= SCHEMA_VERSION) {

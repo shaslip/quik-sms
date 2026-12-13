@@ -35,10 +35,12 @@ interface MainView : QkView<MainState> {
     val optionsItemIntent: Observable<Int>
     val conversationsSelectedIntent: Observable<List<Long>>
     val confirmDeleteIntent: Observable<List<Long>>
+    val confirmEmptyTrashIntent: Observable<Unit>
     val renameConversationIntent: Observable<String>
     val swipeConversationIntent: Observable<Pair<Long, Int>>
     val changelogMoreIntent: Observable<*>
     val undoArchiveIntent: Observable<Unit>
+    val undoTrashIntent: Observable<Unit>
     val snackbarButtonIntent: Observable<Unit>
     val snackbarDismissIntent: Observable<Unit>
     val viewBlockedMessagesIntent: Observable<Unit>
@@ -51,10 +53,12 @@ interface MainView : QkView<MainState> {
     fun themeChanged()
     fun showBlockingDialog(conversations: List<Long>, block: Boolean)
     fun showDeleteDialog(conversations: List<Long>)
+    fun showEmptyTrashDialog()
     fun showRenameDialog(conversationName: String)
     fun showChangelog(changelog: ChangelogManager.CumulativeChangelog)
     fun showArchivedSnackbar(countConversationsArchived: Int, isArchiving: Boolean)
+    fun showTrashedSnackbar(countConversationsTrashed: Int, isTrashing: Boolean)
     fun drawerToggled(opened: Boolean)
 }
 
-enum class NavItem { BACK, INBOX, ARCHIVED, BACKUP, SCHEDULED, BLOCKING, MESSAGE_UTILS, SETTINGS, ABOUT, INVITE }
+enum class NavItem { BACK, INBOX, ARCHIVED, TRASH, BACKUP, SCHEDULED, BLOCKING, MESSAGE_UTILS, SETTINGS, ABOUT, INVITE }

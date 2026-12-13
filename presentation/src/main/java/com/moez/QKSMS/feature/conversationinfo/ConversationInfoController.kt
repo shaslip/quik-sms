@@ -130,8 +130,8 @@ class ConversationInfoController(
 
     override fun showDeleteDialog() {
         AlertDialog.Builder(activity!!)
-                .setTitle(R.string.dialog_delete_title)
-                .setMessage(resources?.getQuantityString(R.plurals.dialog_delete_message, 1))
+                .setTitle(R.string.dialog_delete_forever_title)
+                .setMessage(resources?.getQuantityString(R.plurals.dialog_delete_forever_message, 1, 1))
                 .setPositiveButton(R.string.button_delete) { _, _ -> confirmDeleteSubject.onNext(Unit) }
                 .setNegativeButton(R.string.button_cancel, null)
                 .show()
