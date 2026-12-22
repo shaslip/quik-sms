@@ -16,6 +16,10 @@ A fork of [octoshrimpy/quik](https://github.com/octoshrimpy/quik) (`v4.3.7`+, it
 
 ## Changelog (Since Base QUIK `v4.3.7`)
 
+### v4.3.17
+- **Fixed:** Fixed the Home screen unread blocked-messages bottom banner failing to appear on cold launch or resume when unread blocked messages are waiting in *Blocked messages*.
+- **Fixed:** Fixed tapping links inside message bubbles (both blocked and normal conversations) failing to open or prompt for external links.
+
 ### v4.3.16
 - **Added:** Trash folder in the navigation drawer with immediate move-to-Trash + Undo, Restore, Empty trash, auto-restore with full history on new incoming/outgoing messages, and 30-day automatic permanent deletion.
 - **Added:** Multi-select deletion of individual inline messages and attachments inside a conversation by long-pressing any bubble and tapping additional messages (permanently deletes selected messages without moving them to Trash).

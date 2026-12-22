@@ -41,6 +41,7 @@ import io.reactivex.rxkotlin.Observables
 import io.reactivex.schedulers.Schedulers
 import io.realm.Case
 import io.realm.Realm
+import io.realm.RealmChangeListener
 import io.realm.RealmQuery
 import io.realm.RealmResults
 import io.realm.Sort
@@ -239,51 +240,123 @@ class ConversationRepositoryImpl @Inject constructor(
         }
     }
 
-    override fun getUnreadBlockedMessageCount(): Observable<Int> {
-        val realm = Realm.getDefaultInstance()
-        val blockedConversations = realm.where(Conversation::class.java)
-            .equalTo("trashed", false)
-            .equalTo("blocked", true)
-            .findAllAsync()
-            .asObservable()
-            .filter { it.isLoaded && it.isValid }
+    override fun getUnreadBlockedMessageCount(): Observable<Int> =
+        Observable.create<Int> { emitter ->
+            val realm = Realm.getDefaultInstance()
+            realm.refresh()
 
-        val unreadMessages = realm.where(Message::class.java)
-            .equalTo("read", false)
-            .equalTo("isEmojiReaction", false)
-            .findAllAsync()
-            .asObservable()
-            .filter { it.isLoaded && it.isValid }
+            val blockedConversations = realm.where(Conversation::class.java)
+                .equalTo("trashed", false)
+                .equalTo("blocked", true)
+                .findAll()
 
-        return Observables.combineLatest(blockedConversations, unreadMessages) { conversations, messages ->
-            val blockedIds = conversations.asSequence().map { it.id }.toHashSet()
-            if (blockedIds.isEmpty()) 0
-            else messages.count { it.threadId in blockedIds }
+            val unreadMessages = realm.where(Message::class.java)
+                .equalTo("read", false)
+                .findAll()
+
+            val emitCurrentCount = {
+                if (!emitter.isDisposed &&
+                    !realm.isClosed &&
+                    blockedConversations.isValid &&
+                    unreadMessages.isValid
+                ) {
+                    val blockedStates = HashMap<Long, Boolean>(blockedConversations.size)
+                    for (conversation in blockedConversations) {
+                        blockedStates[conversation.id] = conversation.unread
+                    }
+                    val count = if (blockedStates.isEmpty()) {
+                        0
+                    } else {
+                        computeUnreadBlockedMessageCount(
+                            blockedConversationUnreadStates = blockedStates,
+                            unreadMessages = unreadMessages.asSequence()
+                                .map { it.threadId to it.isEmojiReaction }
+                                .asIterable()
+                        )
+                    }
+                    emitter.onNext(count)
+                }
+            }
+
+            val conversationsListener = RealmChangeListener<RealmResults<Conversation>> {
+                emitCurrentCount()
+            }
+            val messagesListener = RealmChangeListener<RealmResults<Message>> {
+                emitCurrentCount()
+            }
+
+            blockedConversations.addChangeListener(conversationsListener)
+            unreadMessages.addChangeListener(messagesListener)
+
+            emitter.setCancellable {
+                if (blockedConversations.isValid) {
+                    blockedConversations.removeChangeListener(conversationsListener)
+                }
+                if (unreadMessages.isValid) {
+                    unreadMessages.removeChangeListener(messagesListener)
+                }
+                if (!realm.isClosed) {
+                    realm.close()
+                }
+            }
+
+            emitCurrentCount()
         }
             .distinctUntilChanged()
             .subscribeOn(AndroidSchedulers.mainThread())
-    }
+
+    override fun getUnreadBlockedMessageCountSnapshot(): Int =
+        Realm.getDefaultInstance().use { realm ->
+            realm.refresh()
+            val blockedConversations = realm.where(Conversation::class.java)
+                .equalTo("trashed", false)
+                .equalTo("blocked", true)
+                .findAll()
+
+            if (blockedConversations.isEmpty()) {
+                0
+            } else {
+                val blockedStates = HashMap<Long, Boolean>(blockedConversations.size)
+                for (conversation in blockedConversations) {
+                    blockedStates[conversation.id] = conversation.unread
+                }
+                val blockedIds = blockedStates.keys.toLongArray()
+                val unreadMessages = realm.where(Message::class.java)
+                    .anyOf("threadId", blockedIds)
+                    .equalTo("read", false)
+                    .findAll()
+                    .map { it.threadId to it.isEmojiReaction }
+
+                computeUnreadBlockedMessageCount(
+                    blockedConversationUnreadStates = blockedStates,
+                    unreadMessages = unreadMessages
+                )
+            }
+        }
 
     override fun getUnreadBlockedThreadIds(): List<Long> =
         Realm.getDefaultInstance().use { realm ->
             realm.refresh()
-            val blockedIds = realm.where(Conversation::class.java)
+            val blockedConversations = realm.where(Conversation::class.java)
                 .equalTo("trashed", false)
                 .equalTo("blocked", true)
                 .findAll()
-                .map { it.id }
-                .toLongArray()
+
+            val blockedIds = blockedConversations.map { it.id }.toLongArray()
 
             if (blockedIds.isEmpty()) {
                 emptyList()
             } else {
-                realm.where(Message::class.java)
+                val unreadFromMessages = realm.where(Message::class.java)
                     .anyOf("threadId", blockedIds)
                     .equalTo("read", false)
-                    .equalTo("isEmojiReaction", false)
                     .findAll()
                     .map { it.threadId }
-                    .distinct()
+                val unreadFromLastMessage = blockedConversations
+                    .filter { it.unread }
+                    .map { it.id }
+
+                (unreadFromMessages + unreadFromLastMessage).distinct()
             }
         }
 
@@ -598,6 +671,31 @@ class ConversationRepositoryImpl @Inject constructor(
             maxAgeDays: Int = Conversation.TRASH_RETENTION_DAYS
         ): Boolean = trashed && maxAgeDays > 0 && trashedAt > 0L &&
                 trashedAt <= computeTrashExpiryCutoff(nowMillis, maxAgeDays)
+
+        internal fun computeUnreadBlockedMessageCount(
+            blockedConversationUnreadStates: Map<Long, Boolean>,
+            unreadMessages: Iterable<Pair<Long, Boolean>>
+        ): Int {
+            if (blockedConversationUnreadStates.isEmpty()) return 0
+
+            var nonReactionUnreadCount = 0
+            val countedThreads = HashSet<Long>()
+            for ((threadId, isEmojiReaction) in unreadMessages) {
+                if (threadId in blockedConversationUnreadStates && !isEmojiReaction) {
+                    nonReactionUnreadCount++
+                    countedThreads.add(threadId)
+                }
+            }
+
+            var extraUnreadConversations = 0
+            for ((threadId, isConversationUnread) in blockedConversationUnreadStates) {
+                if (isConversationUnread && threadId !in countedThreads) {
+                    extraUnreadConversations++
+                }
+            }
+
+            return nonReactionUnreadCount + extraUnreadConversations
+        }
     }
 
     override fun deleteConversations(vararg threadIds: Long) {

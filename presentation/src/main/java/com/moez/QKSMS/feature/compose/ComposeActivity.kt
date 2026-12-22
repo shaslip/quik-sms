@@ -680,11 +680,15 @@ class ComposeActivity : QkThemedActivity(), ComposeView {
             .setPositiveButton(
                 R.string.messageLinkHandling_dialog_positive
             ) { _, _ ->
-                ContextCompat.startActivity(
-                    this,
-                    Intent(Intent.ACTION_VIEW).setData(uri),
-                    null
-                )
+                try {
+                    ContextCompat.startActivity(
+                        this,
+                        Intent(Intent.ACTION_VIEW).setData(uri),
+                        null
+                    )
+                } catch (_: ActivityNotFoundException) {
+                    makeToast(R.string.messageLinkHandling_error_no_app)
+                }
             }
             .setNegativeButton(R.string.messageLinkHandling_dialog_negative) { _, _ -> { } }
             .show()

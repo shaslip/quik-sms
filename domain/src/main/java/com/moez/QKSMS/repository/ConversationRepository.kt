@@ -49,6 +49,8 @@ interface ConversationRepository {
 
     fun getUnreadBlockedMessageCount(): Observable<Int>
 
+    fun getUnreadBlockedMessageCountSnapshot(): Int
+
     fun getUnreadBlockedThreadIds(): List<Long>
 
     fun getConversationAsync(threadId: Long): Conversation

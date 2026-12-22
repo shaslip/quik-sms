@@ -202,6 +202,15 @@ class MainViewModel @Inject constructor(
             .autoDisposable(view.scope())
             .subscribe()
 
+        // Refresh unread blocked message count whenever MainActivity resumes (cold start or returning from background)
+        view.activityResumedIntent
+            .filter { resumed -> resumed }
+            .observeOn(Schedulers.io())
+            .map { conversationRepo.getUnreadBlockedMessageCountSnapshot() }
+            .observeOn(AndroidSchedulers.mainThread())
+            .autoDisposable(view.scope())
+            .subscribe { count -> newState { copy(unreadBlockedCount = count) } }
+
         // If the default SMS state changes, reflect it in the State
         view.activityResumedIntent
             .filter { resumed -> resumed }

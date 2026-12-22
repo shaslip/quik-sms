@@ -27,6 +27,7 @@ import android.text.Layout
 import android.text.Spannable
 import android.text.SpannableString
 import android.text.SpannableStringBuilder
+import android.text.Spanned
 import android.text.style.ClickableSpan
 import android.text.style.StyleSpan
 import android.text.style.URLSpan
@@ -124,6 +125,15 @@ class MessagesAdapter @Inject constructor(
             hasSelection -> BubbleTapAction.TOGGLE_SELECTION
             hasClickedSpan -> BubbleTapAction.OPEN_LINK
             else -> BubbleTapAction.TOGGLE_STATUS
+        }
+
+        internal fun findClickableSpanInText(
+            text: CharSequence?,
+            offset: Int
+        ): ClickableSpan? {
+            val spanned = text as? Spanned ?: return null
+            if (offset < 0 || offset > spanned.length) return null
+            return spanned.getSpans(offset, offset, ClickableSpan::class.java).firstOrNull()
         }
     }
 
@@ -595,7 +605,7 @@ class MessagesAdapter @Inject constructor(
         }
 
         body.apply {
-            text = spanString
+            setText(spanString, TextView.BufferType.SPANNABLE)
             setVisible(message.isSms() || spanString.isNotBlank())
 
             setBackgroundResource(
@@ -760,15 +770,14 @@ class MessagesAdapter @Inject constructor(
     }
 
     private fun findClickableSpanAt(textView: TextView, touchX: Float, touchY: Float): ClickableSpan? {
-        val spanned = textView.text as? Spannable ?: return null
         val layout = textView.layout ?: return null
-        val x = (touchX - textView.totalPaddingLeft + textView.scrollX).toInt()
+        val x = touchX - textView.totalPaddingLeft + textView.scrollX
         val y = (touchY - textView.totalPaddingTop + textView.scrollY).toInt()
         if (y < 0 || y >= layout.height) return null
         val line = layout.getLineForVertical(y)
         if (x < layout.getLineLeft(line) || x > layout.getLineRight(line)) return null
-        val offset = layout.getOffsetForHorizontal(line, x.toFloat())
-        return spanned.getSpans(offset, offset, ClickableSpan::class.java).firstOrNull()
+        val offset = layout.getOffsetForHorizontal(line, x)
+        return findClickableSpanInText(textView.text, offset)
     }
 
     /**

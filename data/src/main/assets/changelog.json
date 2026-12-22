@@ -1,5 +1,13 @@
 [
   {
+    "versionCode": 2249,
+    "versionName": "4.3.17",
+    "fixed": [
+      "Fix Home screen unread blocked-messages banner failing to appear on cold launch or resume when unread blocked messages exist",
+      "Fix tapping links inside message bubbles failing to open or prompt due to SpannedString span lookup"
+    ]
+  },
+  {
     "versionCode": 2248,
     "versionName": "4.3.16",
     "added": [
