@@ -26,14 +26,17 @@ import io.reactivex.Observable
 interface MessageContentFiltersView : QkViewContract<MessageContentFiltersState> {
 
     fun removeFilter(): Observable<Long>
+    fun editFilter(): Observable<Pair<Long, MessageContentFilterData>>
     fun addFilter(): Observable<*>
     fun saveFilter(): Observable<MessageContentFilterData>
+    fun updateFilter(): Observable<Pair<Long, MessageContentFilterData>>
     fun optionsItemSelected(): Observable<Int>
     fun importFromUrl(): Observable<String>
     fun importFromUri(): Observable<Uri>
     fun exportToUri(): Observable<Uri>
 
     fun showAddDialog()
+    fun showEditDialog(id: Long, filter: MessageContentFilterData)
     fun requestImportFile()
     fun requestExportFile(suggestedFileName: String)
     fun showMessage(message: String)

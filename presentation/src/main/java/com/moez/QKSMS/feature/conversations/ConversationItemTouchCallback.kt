@@ -54,6 +54,17 @@ class ConversationItemTouchCallback @Inject constructor(
      */
     var adapter: RecyclerView.Adapter<*>? = null
 
+    /**
+     * When true, delete and archive swipes also snap the row back immediately (e.g. when delete
+     * prompts a confirmation dialog or archive does not remove the row from the current list).
+     */
+    var snapBackOnDeleteAndArchive: Boolean = false
+
+    /**
+     * Optional predicate to disable swiping (e.g. while multi-select mode is active).
+     */
+    var swipeEnabled: () -> Boolean = { true }
+
     private val backgroundPaint = Paint()
     private var rightAction = 0
     private var swipeRightIcon: Bitmap? = null
@@ -135,12 +146,16 @@ class ConversationItemTouchCallback @Inject constructor(
         }
     }
 
+    override fun getSwipeDirs(recyclerView: RecyclerView, viewHolder: RecyclerView.ViewHolder): Int {
+        return if (swipeEnabled()) super.getSwipeDirs(recyclerView, viewHolder) else 0
+    }
+
     override fun onSwiped(viewHolder: RecyclerView.ViewHolder, direction: Int) {
         swipes.onNext(Pair(viewHolder.itemId, direction))
 
         // This will trigger the animation back to neutral state
         val action = if (direction == ItemTouchHelper.RIGHT) rightAction else leftAction
-        if (action != Preferences.SWIPE_ACTION_ARCHIVE && action != Preferences.SWIPE_ACTION_DELETE) {
+        if (snapBackOnDeleteAndArchive || (action != Preferences.SWIPE_ACTION_ARCHIVE && action != Preferences.SWIPE_ACTION_DELETE)) {
             adapter?.notifyItemChanged(viewHolder.adapterPosition)
         }
     }

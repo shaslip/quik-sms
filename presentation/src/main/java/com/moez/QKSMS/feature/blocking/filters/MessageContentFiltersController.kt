@@ -55,6 +55,7 @@ class MessageContentFiltersController : QkController<MessageContentFiltersContro
 
     private val adapter = MessageContentFiltersAdapter()
     private val saveFilterSubject: Subject<MessageContentFilterData> = PublishSubject.create()
+    private val updateFilterSubject: Subject<Pair<Long, MessageContentFilterData>> = PublishSubject.create()
     private val optionsItemSubject: Subject<Int> = PublishSubject.create()
     private val importUrlSubject: Subject<String> = PublishSubject.create()
     private val importUriSubject: Subject<Uri> = PublishSubject.create()
@@ -92,7 +93,7 @@ class MessageContentFiltersController : QkController<MessageContentFiltersContro
 
     override fun onOptionsItemSelected(item: MenuItem): Boolean {
         return when (item.itemId) {
-            R.id.import_filters, R.id.export_filters -> {
+            R.id.import_spam_rules, R.id.import_filters, R.id.export_filters -> {
                 optionsItemSubject.onNext(item.itemId)
                 true
             }
@@ -144,18 +145,45 @@ class MessageContentFiltersController : QkController<MessageContentFiltersContro
     }
 
     override fun removeFilter(): Observable<Long> = adapter.removeMessageContentFilter
+    override fun editFilter(): Observable<Pair<Long, MessageContentFilterData>> = adapter.editMessageContentFilter
     override fun addFilter(): Observable<*> = binding.add.clicks()
     override fun saveFilter(): Observable<MessageContentFilterData> = saveFilterSubject
+    override fun updateFilter(): Observable<Pair<Long, MessageContentFilterData>> = updateFilterSubject
     override fun optionsItemSelected(): Observable<Int> = optionsItemSubject
     override fun importFromUrl(): Observable<String> = importUrlSubject
     override fun importFromUri(): Observable<Uri> = importUriSubject
     override fun exportToUri(): Observable<Uri> = exportUriSubject
 
     override fun showAddDialog() {
+        showFilterDialog(editTarget = null)
+    }
+
+    override fun showEditDialog(id: Long, filter: MessageContentFilterData) {
+        showFilterDialog(editTarget = id to filter)
+    }
+
+    private fun showFilterDialog(editTarget: Pair<Long, MessageContentFilterData>?) {
         val layout = MessageContentFiltersAddDialogBinding.inflate(LayoutInflater.from(activity))
         val accentColor = colors.theme().theme
         layout.confirmCreate.setTextColor(accentColor)
         layout.loadExternalUrl.setTextColor(accentColor)
+
+        if (editTarget != null) {
+            val existing = editTarget.second
+            layout.dialogTitle.setText(R.string.message_content_filters_dialog_edit_title)
+            layout.confirmCreate.setText(R.string.button_save)
+            layout.externalSection.visibility = View.GONE
+            layout.input.setText(existing.value)
+            layout.input.setSelection(existing.value.length)
+            layout.regexp.checkbox?.isChecked = existing.isRegex
+            layout.caseSensitivity.checkbox?.isChecked = existing.caseSensitive && !existing.isRegex
+            layout.caseSensitivity.isEnabled = !existing.isRegex
+            layout.contacts.checkbox?.isChecked = existing.includeContacts
+        } else {
+            layout.dialogTitle.setText(R.string.message_content_filters_dialog_title)
+            layout.confirmCreate.setText(R.string.message_content_filters_dialog_create)
+            layout.externalSection.visibility = View.VISIBLE
+        }
 
         (0 until layout.addDialog.childCount)
             .map { index -> layout.addDialog.getChildAt(index) }
@@ -200,14 +228,17 @@ class MessageContentFiltersController : QkController<MessageContentFiltersContro
                 }
             }
 
-            saveFilterSubject.onNext(
-                MessageContentFilterData(
-                    text,
-                    (layout.caseSensitivity.checkbox?.isChecked == true) && !regexChecked,
-                    regexChecked,
-                    layout.contacts.checkbox?.isChecked == true
-                )
+            val filterData = MessageContentFilterData(
+                text,
+                (layout.caseSensitivity.checkbox?.isChecked == true) && !regexChecked,
+                regexChecked,
+                layout.contacts.checkbox?.isChecked == true
             )
+            if (editTarget != null) {
+                updateFilterSubject.onNext(editTarget.first to filterData)
+            } else {
+                saveFilterSubject.onNext(filterData)
+            }
             dialog.dismiss()
         }
 

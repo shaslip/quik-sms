@@ -1,5 +1,18 @@
 [
   {
+    "versionCode": 2250,
+    "versionName": "4.3.18",
+    "added": [
+      "Support configured left/right swipe actions in Blocked messages and add Select All alongside Unblock and Permanent Delete when multi-selecting",
+      "Allow tapping existing rules in Message content filters to open and edit them in place",
+      "Add 'Import Spam Rules' to the Message content filters overflow menu to load the repository's default spam ruleset without creating duplicate rules"
+    ],
+    "fixed": [
+      "Fix Blocked messages multi-select toolbar icons being untinted (invisible in Light theme)",
+      "Fix opened blocked conversations remaining bold as unread after backing out to Blocked messages"
+    ]
+  },
+  {
     "versionCode": 2249,
     "versionName": "4.3.17",
     "fixed": [

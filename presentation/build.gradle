@@ -28,8 +28,8 @@ android {
         applicationId 'dev.shaslip.quik'
         minSdkVersion 23
         targetSdkVersion 33
-        versionCode 2249
-        versionName '4.3.17'
+        versionCode 2250
+        versionName '4.3.18'
         setProperty("archivesBaseName", "QUIK-v${versionName}")
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
     }

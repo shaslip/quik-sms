@@ -32,6 +32,7 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import timber.log.Timber
 import java.io.IOException
+import java.util.Locale
 import java.util.concurrent.TimeUnit
 import java.util.regex.PatternSyntaxException
 import javax.inject.Inject
@@ -42,6 +43,40 @@ class MessageContentFilterRepositoryImpl @Inject constructor(
 ) : MessageContentFilterRepository {
 
     companion object {
+        const val DEFAULT_SPAM_FILTERS_URL =
+            "https://raw.githubusercontent.com/shaslip/quik-sms/refs/heads/master/filters/default-spam-filters.json"
+
+        internal data class FilterDedupKey(
+            val value: String,
+            val caseSensitive: Boolean,
+            val isRegex: Boolean
+        )
+
+        internal fun normalizeFilterData(data: MessageContentFilterData): MessageContentFilterData {
+            val normalizedValue = if (data.isRegex) data.value else data.value.trim()
+            val effectiveCase = data.caseSensitive && !data.isRegex
+            return MessageContentFilterData(
+                value = normalizedValue,
+                caseSensitive = effectiveCase,
+                isRegex = data.isRegex,
+                includeContacts = data.includeContacts
+            )
+        }
+
+        internal fun toDedupKey(data: MessageContentFilterData): FilterDedupKey {
+            val normalized = normalizeFilterData(data)
+            val keyValue = if (!normalized.isRegex && !normalized.caseSensitive) {
+                normalized.value.lowercase(Locale.ROOT)
+            } else {
+                normalized.value
+            }
+            return FilterDedupKey(
+                value = keyValue,
+                caseSensitive = normalized.caseSensitive,
+                isRegex = normalized.isRegex
+            )
+        }
+
         private fun isWordChar(c: Char): Boolean = c.isLetterOrDigit() || c == '_'
 
         fun matchesFilter(
@@ -105,30 +140,21 @@ class MessageContentFilterRepositoryImpl @Inject constructor(
             incoming: List<MessageContentFilterData>,
             existing: List<MessageContentFilterData>
         ): Pair<List<MessageContentFilterData>, MessageContentFilterImportResult> {
-            data class FilterKey(
-                val value: String,
-                val caseSensitive: Boolean,
-                val isRegex: Boolean,
-                val includeContacts: Boolean
-            )
-
-            val seen = existing.map {
-                FilterKey(it.value, it.caseSensitive && !it.isRegex, it.isRegex, it.includeContacts)
-            }.toMutableSet()
+            val seen = existing.map(::toDedupKey).toMutableSet()
 
             val toAdd = mutableListOf<MessageContentFilterData>()
             var duplicates = 0
             var invalid = 0
 
             for (item in incoming) {
-                val value = if (item.isRegex) item.value else item.value.trim()
-                if (value.isBlank()) {
+                val normalized = normalizeFilterData(item)
+                if (normalized.value.isBlank()) {
                     invalid++
                     continue
                 }
-                if (item.isRegex) {
+                if (normalized.isRegex) {
                     val validRegex = try {
-                        Regex(value)
+                        Regex(normalized.value)
                         true
                     } catch (_: PatternSyntaxException) {
                         false
@@ -138,17 +164,11 @@ class MessageContentFilterRepositoryImpl @Inject constructor(
                         continue
                     }
                 }
-                val effectiveCase = item.caseSensitive && !item.isRegex
-                val key = FilterKey(value, effectiveCase, item.isRegex, item.includeContacts)
+                val key = toDedupKey(normalized)
                 if (!seen.add(key)) {
                     duplicates++
                 } else {
-                    toAdd += MessageContentFilterData(
-                        value = value,
-                        caseSensitive = effectiveCase,
-                        isRegex = item.isRegex,
-                        includeContacts = item.includeContacts
-                    )
+                    toAdd += normalized
                 }
             }
 
@@ -169,15 +189,81 @@ class MessageContentFilterRepositoryImpl @Inject constructor(
             .readTimeout(15, TimeUnit.SECONDS)
             .build()
     }
-    override fun createFilter(data: MessageContentFilterData) {
-        Realm.getDefaultInstance().use { realm ->
+
+    override fun createFilter(data: MessageContentFilterData): Boolean {
+        val normalized = normalizeFilterData(data)
+        if (normalized.value.isBlank()) return false
+        val newKey = toDedupKey(normalized)
+
+        return Realm.getDefaultInstance().use { realm ->
             realm.refresh()
+            val existing = realm.where(MessageContentFilter::class.java).findAll()
+            val alreadyExists = existing.any {
+                toDedupKey(
+                    MessageContentFilterData(
+                        value = it.value,
+                        caseSensitive = it.caseSensitive,
+                        isRegex = it.isRegex,
+                        includeContacts = it.includeContacts
+                    )
+                ) == newKey
+            }
+            if (alreadyExists) {
+                return@use false
+            }
+
             val maxId = realm.where(MessageContentFilter::class.java)
                 .max("id")?.toLong() ?: -1
 
             realm.executeTransaction {
-                realm.insert(MessageContentFilter(maxId + 1, data.value, data.caseSensitive, data.isRegex, data.includeContacts))
+                realm.insert(
+                    MessageContentFilter(
+                        maxId + 1,
+                        normalized.value,
+                        normalized.caseSensitive,
+                        normalized.isRegex,
+                        normalized.includeContacts
+                    )
+                )
             }
+            true
+        }
+    }
+
+    override fun updateFilter(id: Long, data: MessageContentFilterData): Boolean {
+        val normalized = normalizeFilterData(data)
+        if (normalized.value.isBlank()) return false
+        val updatedKey = toDedupKey(normalized)
+
+        return Realm.getDefaultInstance().use { realm ->
+            realm.refresh()
+            val existing = realm.where(MessageContentFilter::class.java).findAll()
+            val duplicateExists = existing.any {
+                it.id != id && toDedupKey(
+                    MessageContentFilterData(
+                        value = it.value,
+                        caseSensitive = it.caseSensitive,
+                        isRegex = it.isRegex,
+                        includeContacts = it.includeContacts
+                    )
+                ) == updatedKey
+            }
+            if (duplicateExists) {
+                return@use false
+            }
+
+            val target = realm.where(MessageContentFilter::class.java)
+                .equalTo("id", id)
+                .findFirst()
+                ?: return@use false
+
+            realm.executeTransaction {
+                target.value = normalized.value
+                target.caseSensitive = normalized.caseSensitive
+                target.isRegex = normalized.isRegex
+                target.includeContacts = normalized.includeContacts
+            }
+            true
         }
     }
 
@@ -291,27 +377,50 @@ class MessageContentFilterRepositoryImpl @Inject constructor(
         return importFiltersFromJsonString(rawJson)
     }
 
+    override fun importDefaultSpamFilters(): MessageContentFilterImportResult {
+        return importFiltersFromUrl(DEFAULT_SPAM_FILTERS_URL)
+    }
+
     private fun importFiltersFromJsonString(rawJson: String): MessageContentFilterImportResult {
         val parsed = parseFiltersJson(moshi, rawJson)
 
         return Realm.getDefaultInstance().use { realm ->
             realm.refresh()
-            val existing = realm.where(MessageContentFilter::class.java)
+            val allExisting = realm.where(MessageContentFilter::class.java)
+                .sort("id")
                 .findAll()
-                .map {
-                    MessageContentFilterData(
-                        value = it.value,
-                        caseSensitive = it.caseSensitive,
-                        isRegex = it.isRegex,
-                        includeContacts = it.includeContacts
-                    )
-                }
 
-            val (toInsert, result) = sanitizeAndDeduplicate(parsed, existing)
-            if (toInsert.isNotEmpty()) {
+            // Identify any pre-existing duplicate rows in Realm so only one copy is kept
+            val seenExistingKeys = HashSet<FilterDedupKey>(allExisting.size)
+            val duplicateExistingIds = mutableListOf<Long>()
+            val uniqueExisting = mutableListOf<MessageContentFilterData>()
+
+            for (filter in allExisting) {
+                val data = MessageContentFilterData(
+                    value = filter.value,
+                    caseSensitive = filter.caseSensitive,
+                    isRegex = filter.isRegex,
+                    includeContacts = filter.includeContacts
+                )
+                val key = toDedupKey(data)
+                if (seenExistingKeys.add(key)) {
+                    uniqueExisting += data
+                } else {
+                    duplicateExistingIds += filter.id
+                }
+            }
+
+            val (toInsert, result) = sanitizeAndDeduplicate(parsed, uniqueExisting)
+            if (duplicateExistingIds.isNotEmpty() || toInsert.isNotEmpty()) {
                 val maxId = realm.where(MessageContentFilter::class.java)
                     .max("id")?.toLong() ?: -1L
                 realm.executeTransaction {
+                    if (duplicateExistingIds.isNotEmpty()) {
+                        realm.where(MessageContentFilter::class.java)
+                            .`in`("id", duplicateExistingIds.toTypedArray())
+                            .findAll()
+                            .deleteAllFromRealm()
+                    }
                     toInsert.forEachIndexed { index, data ->
                         realm.insert(
                             MessageContentFilter(

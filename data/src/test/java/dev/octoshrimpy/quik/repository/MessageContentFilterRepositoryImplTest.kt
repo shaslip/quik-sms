@@ -323,4 +323,56 @@ class MessageContentFilterRepositoryImplTest {
         assertFalse(isMatchedByStarterPack("USPS: Your package 940011189922 was delivered to your front porch."))
         assertFalse(isMatchedByStarterPack("Your appointment with Dr. Smith is confirmed for Tuesday at 2:30 PM."))
     }
+
+    @Test
+    fun sanitizeAndDeduplicate_repeatedDefaultImportAndIncludeContactsEditsKeepSingleCopy() {
+        val file = sequenceOf(
+            File("../filters/default-spam-filters.json"),
+            File("filters/default-spam-filters.json")
+        ).first { it.exists() }
+
+        val parsed = MessageContentFilterRepositoryImpl.parseFiltersJson(moshi, file.readText())
+
+        // First import adds all default rules
+        val (firstBatch, firstResult) = MessageContentFilterRepositoryImpl.sanitizeAndDeduplicate(parsed, emptyList())
+        assertEquals(parsed.size, firstResult.added)
+        assertEquals(0, firstResult.skippedDuplicates)
+
+        // Simulate user editing includeContacts on the first imported rule, then importing again
+        val existingAfterEdit = firstBatch.mapIndexed { index, item ->
+            if (index == 0) item.copy(includeContacts = true) else item
+        }
+        val (secondBatch, secondResult) = MessageContentFilterRepositoryImpl.sanitizeAndDeduplicate(parsed, existingAfterEdit)
+        assertTrue(secondBatch.isEmpty())
+        assertEquals(0, secondResult.added)
+        assertEquals(parsed.size, secondResult.skippedDuplicates)
+        assertEquals(0, secondResult.skippedInvalid)
+
+        // Case-insensitive keyword dedup ignores casing and surrounding whitespace,
+        // while case-sensitive keywords preserve case distinctions
+        val existingKeywords = listOf(
+            MessageContentFilterData(value = "  TSP  ", caseSensitive = false, isRegex = false, includeContacts = true),
+            MessageContentFilterData(value = "VIP", caseSensitive = true, isRegex = false, includeContacts = false)
+        )
+        val incomingKeywords = listOf(
+            MessageContentFilterData(value = "tsp", caseSensitive = false, isRegex = false, includeContacts = false),
+            MessageContentFilterData(value = "vip", caseSensitive = true, isRegex = false, includeContacts = false),
+            MessageContentFilterData(value = "VIP", caseSensitive = true, isRegex = false, includeContacts = true)
+        )
+        val (addedKeywords, keywordResult) = MessageContentFilterRepositoryImpl.sanitizeAndDeduplicate(
+            incomingKeywords,
+            existingKeywords
+        )
+        assertEquals(1, keywordResult.added)
+        assertEquals(2, keywordResult.skippedDuplicates)
+        assertEquals("vip", addedKeywords[0].value)
+        assertTrue(addedKeywords[0].caseSensitive)
+
+        assertEquals(
+            MessageContentFilterRepositoryImpl.DEFAULT_SPAM_FILTERS_URL,
+            MessageContentFilterRepositoryImpl.normalizeGitHubRawUrl(
+                "https://github.com/shaslip/quik-sms/blob/master/filters/default-spam-filters.json"
+            )
+        )
+    }
 }

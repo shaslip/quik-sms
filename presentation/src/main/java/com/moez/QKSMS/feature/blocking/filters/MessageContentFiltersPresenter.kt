@@ -78,17 +78,55 @@ class MessageContentFiltersPresenter @Inject constructor(
             .autoDisposable(view.scope())
             .subscribe()
 
+        view.editFilter()
+            .autoDisposable(view.scope())
+            .subscribe { (id, filter) -> view.showEditDialog(id, filter) }
+
         view.addFilter()
             .autoDisposable(view.scope())
             .subscribe { view.showAddDialog() }
 
         view.saveFilter()
-            .observeOn(Schedulers.io())
-            .subscribeOn(Schedulers.io())
+            .flatMapSingle { filterData ->
+                Single.fromCallable { filterRepo.createFilter(filterData) }
+                    .subscribeOn(Schedulers.io())
+                    .observeOn(AndroidSchedulers.mainThread())
+                    .doOnSuccess { created ->
+                        if (!created) {
+                            view.showMessage(context.getString(R.string.message_content_filters_duplicate))
+                        }
+                    }
+                    .onErrorReturnItem(false)
+            }
             .autoDisposable(view.scope())
-            .subscribe { filterData -> filterRepo.createFilter(filterData) }
+            .subscribe()
+
+        view.updateFilter()
+            .flatMapSingle { (id, filterData) ->
+                Single.fromCallable { filterRepo.updateFilter(id, filterData) }
+                    .subscribeOn(Schedulers.io())
+                    .observeOn(AndroidSchedulers.mainThread())
+                    .doOnSuccess { updated ->
+                        if (!updated) {
+                            view.showMessage(context.getString(R.string.message_content_filters_duplicate))
+                        }
+                    }
+                    .onErrorReturnItem(false)
+            }
+            .autoDisposable(view.scope())
+            .subscribe()
 
         view.optionsItemSelected()
+            .filter { itemId -> itemId == R.id.import_spam_rules }
+            .doOnNext { view.showMessage(context.getString(R.string.message_content_filters_loading)) }
+            .flatMapSingle {
+                handleImportSingle(view) { filterRepo.importDefaultSpamFilters() }
+            }
+            .autoDisposable(view.scope())
+            .subscribe()
+
+        view.optionsItemSelected()
+            .filter { itemId -> itemId != R.id.import_spam_rules }
             .autoDisposable(view.scope())
             .subscribe { itemId ->
                 when (itemId) {

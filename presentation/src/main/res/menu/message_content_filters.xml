@@ -3,6 +3,11 @@
     xmlns:app="http://schemas.android.com/apk/res-auto">
 
     <item
+        android:id="@+id/import_spam_rules"
+        android:title="@string/message_content_filters_menu_import_spam_rules"
+        app:showAsAction="never" />
+
+    <item
         android:id="@+id/import_filters"
         android:title="@string/message_content_filters_menu_import"
         app:showAsAction="never" />

@@ -26,7 +26,9 @@ import io.realm.RealmResults
 
 interface MessageContentFilterRepository {
 
-    fun createFilter(data: MessageContentFilterData)
+    fun createFilter(data: MessageContentFilterData): Boolean
+
+    fun updateFilter(id: Long, data: MessageContentFilterData): Boolean
 
     fun getMessageContentFilters(): RealmResults<MessageContentFilter>
 
@@ -43,5 +45,7 @@ interface MessageContentFilterRepository {
     fun importFiltersFromUri(uri: Uri): MessageContentFilterImportResult
 
     fun importFiltersFromUrl(url: String): MessageContentFilterImportResult
+
+    fun importDefaultSpamFilters(): MessageContentFilterImportResult
 
 }

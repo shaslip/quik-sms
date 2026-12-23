@@ -42,6 +42,15 @@ class BlockedMessagesAdapter @Inject constructor(
     val clicks: PublishSubject<Long> = PublishSubject.create()
     var highlightedUnreadIds: Set<Long> = emptySet()
 
+    init {
+        // Stable IDs are required for swipe actions and Select All
+        setHasStableIds(true)
+    }
+
+    override fun getItemId(position: Int): Long {
+        return getItem(position)?.id ?: -1L
+    }
+
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): QkBindingViewHolder<BlockedListItemBinding> {
         val binding = BlockedListItemBinding.inflate(LayoutInflater.from(parent.context), parent, false)
 

@@ -25,6 +25,7 @@ import dev.octoshrimpy.quik.R
 import dev.octoshrimpy.quik.common.base.QkRealmAdapter
 import dev.octoshrimpy.quik.common.base.QkBindingViewHolder
 import dev.octoshrimpy.quik.model.MessageContentFilter
+import dev.octoshrimpy.quik.model.MessageContentFilterData
 import io.reactivex.subjects.PublishSubject
 import io.reactivex.subjects.Subject
 import dev.octoshrimpy.quik.databinding.MessageContentFilterListItemBinding
@@ -32,10 +33,22 @@ import dev.octoshrimpy.quik.databinding.MessageContentFilterListItemBinding
 class MessageContentFiltersAdapter : QkRealmAdapter<MessageContentFilter, QkBindingViewHolder<MessageContentFilterListItemBinding>>() {
 
     val removeMessageContentFilter: Subject<Long> = PublishSubject.create()
+    val editMessageContentFilter: Subject<Pair<Long, MessageContentFilterData>> = PublishSubject.create()
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): QkBindingViewHolder<MessageContentFilterListItemBinding> {
         val binding = MessageContentFilterListItemBinding.inflate(LayoutInflater.from(parent.context), parent, false)
         return QkBindingViewHolder(binding).apply {
+            binding.root.setOnClickListener {
+                val filter = getItem(adapterPosition) ?: return@setOnClickListener
+                editMessageContentFilter.onNext(
+                    filter.id to MessageContentFilterData(
+                        value = filter.value,
+                        caseSensitive = filter.caseSensitive,
+                        isRegex = filter.isRegex,
+                        includeContacts = filter.includeContacts
+                    )
+                )
+            }
             binding.removeFilter.setOnClickListener {
                 val filter = getItem(adapterPosition) ?: return@setOnClickListener
                 removeMessageContentFilter.onNext(filter.id)

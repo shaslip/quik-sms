@@ -16,6 +16,13 @@ A fork of [octoshrimpy/quik](https://github.com/octoshrimpy/quik) (`v4.3.7`+, it
 
 ## Changelog (Since Base QUIK `v4.3.7`)
 
+### v4.3.18
+- **Added:** Support user-configured left/right swipe actions in *Blocked messages*, and add *Select all* alongside *Unblock* and *Delete permanently* in multi-select mode.
+- **Added:** Tap any existing rule in *Message content filters* to open and edit it in place.
+- **Added:** Add *Import Spam Rules* to the 3-dots menu in *Message content filters* to load the repo's default spam ruleset with deduplication so repeated imports keep only one copy of each rule.
+- **Fixed:** Fix *Blocked messages* multi-select toolbar icons being invisible (untinted white-on-white) in Light theme.
+- **Fixed:** Fix opened blocked conversations remaining bold as unread after backing out to *Blocked messages*.
+
 ### v4.3.17
 - **Fixed:** Fixed the Home screen unread blocked-messages bottom banner failing to appear on cold launch or resume when unread blocked messages are waiting in *Blocked messages*.
 - **Fixed:** Fixed tapping links inside message bubbles (both blocked and normal conversations) failing to open or prompt for external links.

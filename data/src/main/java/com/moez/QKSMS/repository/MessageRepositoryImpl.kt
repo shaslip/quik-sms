@@ -427,6 +427,7 @@ open class MessageRepositoryImpl @Inject constructor(
         threadIds.takeIf { it.isNotEmpty() }
             ?.let {
                 Realm.getDefaultInstance()?.use { realm ->
+                    realm.refresh()
                     realm.where(Message::class.java)
                         .anyOf("threadId", threadIds.toLongArray())
                         .beginGroup()

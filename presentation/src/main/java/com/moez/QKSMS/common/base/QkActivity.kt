@@ -92,6 +92,18 @@ abstract class QkActivity : AppCompatActivity() {
         return result
     }
 
+    override fun onPrepareOptionsMenu(menu: Menu?): Boolean {
+        val result = super.onPrepareOptionsMenu(menu)
+        if (menu != null) {
+            this.menu.onNext(menu)
+        }
+        return result
+    }
+
+    fun notifyMenuChanged(menu: Menu) {
+        this.menu.onNext(menu)
+    }
+
     protected open fun showBackButton(show: Boolean) {
         supportActionBar?.setDisplayHomeAsUpEnabled(show)
     }
